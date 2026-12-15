@@ -35,6 +35,13 @@ try {
     assert.equal(api.sortByRecent([recent, opened])[0].id, 'o', 'abrir una partida en este aparato la sube');
     assert.equal(api.lastActionAt({ ...older, lastUsedAt: undefined }), older.updatedAt, 'sin lastUsedAt cuenta la última edición');
     assert.equal(api.lastActionAt({ ...older, lastUsedAt: older.updatedAt - 5 }), older.updatedAt, 'una edición remota más nueva también cuenta');
+    const untouched = { ...first, id: 'u', createdAt: now - 30 * day, updatedAt: now - 30 * day };
+    const edited = { ...first, id: 'e', createdAt: now - 30 * day, updatedAt: now - day };
+    assert.equal(api.backupIsDue([untouched], null, now), false, 'sin ediciones no se pide copia');
+    assert.equal(api.backupIsDue([edited], null, now), true, 'con ediciones y sin copia se pide');
+    assert.equal(api.backupIsDue([edited], now - 2 * day, now), false, 'una copia de hace 2 días aún vale');
+    assert.equal(api.backupIsDue([edited], now - 10 * day, now), true, 'copia vieja y cambios después: se pide');
+    assert.equal(api.backupIsDue([{ ...edited, updatedAt: now - 12 * day }], now - 10 * day, now), false, 'sin cambios desde la copia no se pide');
     const backup = game => JSON.stringify({ format: 'anagrama-backup', version: 1, games: [game] });
     assert.equal(api.isValidGame({ ...first, board: { ...first.board, letters: ['x'.repeat(15), ...first.board.letters.slice(1)] } }), true);
     assert.equal(api.isValidGame({ ...first, board: { ...first.board, letters: ['!'.repeat(15), ...first.board.letters.slice(1)] } }), false,

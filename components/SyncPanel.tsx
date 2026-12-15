@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { dumpDiagnostics, readDiagnostics, clearDiagnostics, type DiagnosticEntry } from '../services/sync/diagnostics';
 import Overlay from './Overlay';
+import { requestPersistentStorage } from '../services/storagePersistence';
 import type { SyncState } from '../services/sync/syncEngine';
 
 interface SyncPanelProps {
@@ -20,14 +21,8 @@ const SyncPanel: React.FC<SyncPanelProps> = ({ state, enabled, chipText, onEnabl
     const [diagnostics, setDiagnostics] = useState<DiagnosticEntry[]>(() => readDiagnostics());
     const [copied, setCopied] = useState(false);
 
-    // Con la sincronización activa se pide almacenamiento persistente, para que el navegador
-    // no borre las partidas de este aparato si falta espacio (iOS lo hace tras semanas sin uso).
-    useEffect(() => {
-        if (!enabled) return;
-        const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined;
-        if (!storage?.persist) return;
-        storage.persist().then(setPersisted, () => setPersisted(false));
-    }, [enabled]);
+    // La app ya pide almacenamiento persistente al arrancar; aquí solo se lee la respuesta.
+    useEffect(() => { void requestPersistentStorage().then(setPersisted); }, []);
 
     const copyDiagnostics = async () => {
         const text = [

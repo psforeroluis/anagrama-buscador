@@ -1,11 +1,13 @@
 // Copia de seguridad en un único fichero .json: partidas, palabras vetadas,
 // candidatas de diccionario y plantillas de letras aprendidas. Sirve para no
-// perder los tableros al cambiar de navegador o de móvil.
+// perder los tableros al cambiar de navegador o de móvil, ni si el navegador
+// borra los datos del aparato. En iPad se guarda con el menú de compartir.
 
 import { Game, isValidGame, listGames, saveGame } from './gamesStore';
 import { loadBlocked, saveBlocked } from './wordBlocklist';
 import { exportTemplates, importTemplates } from './glyphStore';
 import { loadCandidates, saveCandidates } from './wordCandidates';
+import { logError } from './sync/diagnostics';
 
 const FORMAT = 'anagrama-backup';
 const VERSION = 1;
@@ -38,23 +40,88 @@ export const buildBackup = async (): Promise<Backup> => ({
     candidates: loadCandidates(),
 });
 
-/** Descarga la copia como fichero. */
-export const downloadBackup = async (): Promise<string> => {
-    const backup = await buildBackup();
-    const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const stamp = new Date().toISOString().slice(0, 10);
-    const filename = `anagrama-partidas-${stamp}.json`;
+const LAST_BACKUP_KEY = 'anagrama.lastBackupAt.v1';
+/** Días con cambios sin copia a partir de los cuales se recuerda hacerla. */
+export const REMIND_AFTER_DAYS = 7;
+const DAY_MS = 86_400_000;
 
+/** Hora de la última copia guardada o compartida en este aparato; `null` si nunca. */
+export const getLastBackupAt = (): number | null => {
+    try {
+        const value = Number(localStorage.getItem(LAST_BACKUP_KEY));
+        return Number.isFinite(value) && value > 0 ? value : null;
+    } catch (e) { logError('backup.getLastBackupAt', e); return null; }
+};
+
+const markBackedUp = () => {
+    try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); }
+    catch (e) { logError('backup.markBackedUp', e); }
+};
+
+/**
+ * ¿Toca recordar la copia? Solo si alguna partida se ha editado después de la
+ * última copia y esa copia tiene más de `REMIND_AFTER_DAYS` días (o no hay ninguna).
+ */
+export const backupIsDue = (games: Game[], lastBackupAt: number | null = getLastBackupAt(), now = Date.now()): boolean => {
+    // Una partida recién creada y sin tocar no tiene nada que perder.
+    const edited = games.filter(g => g.updatedAt > g.createdAt);
+    if (edited.length === 0) return false;
+    if (lastBackupAt === null) return true;
+    const lastEdit = Math.max(...edited.map(g => g.updatedAt));
+    return lastEdit > lastBackupAt && now - lastBackupAt >= REMIND_AFTER_DAYS * DAY_MS;
+};
+
+/** Genera el fichero de la copia, listo para compartir o descargar. */
+export const prepareBackupFile = async (): Promise<File> => {
+    const backup = await buildBackup();
+    const stamp = new Date().toISOString().slice(0, 10);
+    return new File([JSON.stringify(backup, null, 1)], `anagrama-partidas-${stamp}.json`, { type: 'application/json' });
+};
+
+/** Safari solo abre el menú de compartir durante un toque reciente: hay que pedir otro. */
+export class ShareNeedsTapError extends Error {
+    constructor() { super('Hace falta tocar otra vez para compartir la copia.'); }
+}
+
+// En iPad y móvil, el menú de compartir permite "Guardar en Archivos" (iCloud
+// Drive). En el ordenador una descarga normal es más cómoda.
+const canShareFile = (file: File): boolean =>
+    typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0
+    && typeof navigator.share === 'function' && !!navigator.canShare?.({ files: [file] });
+
+const download = (file: File) => {
+    const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = filename;
+    link.download = file.name;
     document.body.appendChild(link);
     link.click();
     link.remove();
     // Damos margen a que el navegador arranque la descarga antes de soltar la URL.
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return filename;
+};
+
+/**
+ * Entrega la copia: menú de compartir en pantallas táctiles, descarga en el resto.
+ * Devuelve `cancelled` si se cerró el menú sin guardar; entonces no cuenta como copia.
+ */
+export const deliverBackupFile = async (file: File): Promise<'shared' | 'downloaded' | 'cancelled'> => {
+    if (canShareFile(file)) {
+        try {
+            await navigator.share({ files: [file], title: file.name });
+            markBackedUp();
+            return 'shared';
+        } catch (e) {
+            const name = (e as DOMException)?.name;
+            if (name === 'AbortError') return 'cancelled';
+            if (name === 'NotAllowedError') throw new ShareNeedsTapError();
+            logError('backup.share', e);
+            // Cualquier otro fallo del menú: mejor una descarga que nada.
+        }
+    }
+    download(file);
+    markBackedUp();
+    return 'downloaded';
 };
 
 /**

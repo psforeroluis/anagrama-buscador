@@ -17,7 +17,8 @@ import SyncPanel from './components/SyncPanel';
 import SyncErrorBanner from './components/SyncErrorBanner';
 import { blockWord, loadBlocked, saveBlocked, unblockWord } from './services/wordBlocklist';
 import { addCandidates, loadCandidates, removeCandidate, saveCandidates } from './services/wordCandidates';
-import { downloadBackup, restoreBackup } from './services/backup';
+import { backupIsDue, deliverBackupFile, getLastBackupAt, prepareBackupFile, restoreBackup, ShareNeedsTapError } from './services/backup';
+import { requestPersistentStorage } from './services/storagePersistence';
 
 const slotsToPattern = (slots: BoardSlot[]): string =>
     slots.length === 0 ? '' : slots.map(s => s.letter || '?').join('');
@@ -386,6 +387,26 @@ const App: React.FC = () => {
         return game;
     }, [games, persistGame]);
 
+    const [lastBackupAt, setLastBackupAt] = useState<number | null>(getLastBackupAt);
+    const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
+    useEffect(() => { void requestPersistentStorage().then(setStoragePersisted); }, []);
+
+    const deliverBackup = useCallback(async (file: File): Promise<void> => {
+        try {
+            const result = await deliverBackupFile(file);
+            if (result === 'cancelled') return;
+            setLastBackupAt(getLastBackupAt());
+            showToast(result === 'shared' ? 'Copia guardada' : `Copia descargada: ${file.name}`);
+        } catch (e) {
+            if (!(e instanceof ShareNeedsTapError)) throw e;
+            // Preparar la copia tardó demasiado y Safari ya no considera reciente el toque.
+            showToast('La copia está lista', {
+                label: 'Guardar', icon: 'fa-share-from-square',
+                onClick: () => { closeToast(); void deliverBackup(file).catch(() => showToast('No se pudo guardar la copia', undefined, { error: true })); },
+            }, { persistent: true });
+        }
+    }, [showToast, closeToast]);
+
     const handleExportGames = useCallback(async () => {
         try {
             // Reintenta también el estado actual si una escritura anterior falló.
@@ -395,12 +416,28 @@ const App: React.FC = () => {
             const current = games.find(g => g.id === activeGameId);
             if (current) await persistGame({ ...current, board, rack: boardRack, blanks: boardBlanks });
             await Promise.all([...pendingWrites.current]);
-            const filename = await downloadBackup();
-            showToast(`Copia descargada: ${filename}`);
+            await deliverBackup(await prepareBackupFile());
         } catch {
             showToast('No se pudo generar la copia', undefined, { error: true });
         }
-    }, [games, activeGameId, board, boardRack, boardBlanks, persistGame]);
+    }, [games, activeGameId, board, boardRack, boardBlanks, persistGame, deliverBackup]);
+    const exportGamesRef = useRef(handleExportGames);
+    exportGamesRef.current = handleExportGames;
+
+    // Recordatorio, una vez por sesión, si hay cambios sin copia desde hace días.
+    const backupReminderChecked = useRef(false);
+    useEffect(() => {
+        if (backupReminderChecked.current || games.length === 0) return;
+        backupReminderChecked.current = true;
+        if (!backupIsDue(games, lastBackupAt)) return;
+        const days = lastBackupAt === null ? null : Math.floor((Date.now() - lastBackupAt) / 86_400_000);
+        showToast(
+            days === null ? 'Aún no has guardado ninguna copia de tus partidas' : `Hace ${days} días que no guardas copia de tus partidas`,
+            // Por referencia: así exporta el estado del momento del toque, no el de ahora.
+            { label: 'Guardar copia', icon: 'fa-floppy-disk', onClick: () => { closeToast(); void exportGamesRef.current(); } },
+            { persistent: true },
+        );
+    }, [games, lastBackupAt, showToast, closeToast]);
 
     const handleImportGames = useCallback(async (file: File) => {
         try {
@@ -634,6 +671,8 @@ const App: React.FC = () => {
                                     onDelete={handleDeleteGame}
                                     onExport={handleExportGames}
                                     onImport={handleImportGames}
+                                    lastBackupAt={lastBackupAt}
+                                    storagePersisted={storagePersisted}
                                     syncLabel={syncLabel}
                                     syncEnabled={syncEnabled}
                                     syncStatus={syncState.status}

@@ -16,6 +16,10 @@ interface GameSwitcherProps {
     onDelete: (id: string) => void;
     onExport: () => void;
     onImport: (file: File) => void;
+    /** Hora de la última copia guardada en este aparato; `null` si nunca. */
+    lastBackupAt: number | null;
+    /** `false` si el navegador puede borrar los datos de este aparato. */
+    storagePersisted: boolean | null;
     syncLabel: string;
     syncEnabled: boolean;
     syncStatus: SyncStatus;
@@ -46,7 +50,7 @@ const foldText = (text: string): string =>
 const SEARCH_FROM = 3;
 
 const GameSwitcher: React.FC<GameSwitcherProps> = ({
-    games, activeId, onSelect, onCreate, onRename, onDelete, onExport, onImport, syncLabel, syncEnabled, syncStatus, saveStatus,
+    games, activeId, onSelect, onCreate, onRename, onDelete, onExport, onImport, lastBackupAt, storagePersisted, syncLabel, syncEnabled, syncStatus, saveStatus,
     onOpenSync, deletedGames, onRestore,
 }) => {
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -126,7 +130,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                         {backupOpen && (
                             <>
                                 <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-10 cursor-default" onClick={() => setBackupOpen(false)} />
-                                <div role="menu" className="absolute right-0 top-full mt-1 z-20 surface rounded-xl p-1 min-w-[11rem] shadow-[0_20px_50px_-20px_rgba(0,0,0,.95)]">
+                                <div role="menu" className="absolute right-0 top-full mt-1 z-20 surface rounded-xl p-1 w-64 shadow-[0_20px_50px_-20px_rgba(0,0,0,.95)]">
                                     <button
                                         type="button" role="menuitem"
                                         onClick={() => { setBackupOpen(false); onExport(); }}
@@ -141,6 +145,14 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                                     >
                                         <i className="fa-solid fa-upload mr-2" />Restaurar copia
                                     </button>
+                                    <p className="px-3 pt-2 pb-1.5 mt-1 border-t border-white/10 text-[11px] leading-snug text-brand-subtle">
+                                        Última copia: {lastBackupAt === null ? 'nunca' : relativeTime(lastBackupAt)}
+                                    </p>
+                                    {storagePersisted === false && (
+                                        <p className="px-3 pb-2 text-[11px] leading-snug text-amber-200/90">
+                                            El navegador podría borrar las partidas de este aparato. Instala la app en la pantalla de inicio y guarda copias.
+                                        </p>
+                                    )}
                                 </div>
                             </>
                         )}

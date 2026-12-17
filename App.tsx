@@ -54,7 +54,14 @@ const App: React.FC = () => {
     const [toastTone, setToastTone] = useState<'info' | 'error'>('info');
 
     // --- Modo tablero (una partida activa entre varias) ---
-    const [tab, setTab] = useState<Tab>('buscador');
+    // Se abre en la última pestaña usada: en el iPad, junto al juego, casi siempre es el tablero.
+    const [tab, setTabState] = useState<Tab>(() => {
+        try { return localStorage.getItem('anagrama.tab') === 'tablero' ? 'tablero' : 'buscador'; } catch { return 'buscador'; }
+    });
+    const setTab = useCallback((next: Tab) => {
+        setTabState(next);
+        try { localStorage.setItem('anagrama.tab', next); } catch { /* modo privado */ }
+    }, []);
     const [games, setGames] = useState<Game[]>([]);
     const [activeGameId, setActiveGameId] = useState('');
     const [board, setBoard] = useState<BoardState>(emptyBoard);
@@ -623,7 +630,7 @@ const App: React.FC = () => {
     }, []);
 
     return (
-        <div className="min-h-screen font-sans flex flex-col items-center px-4 sm:px-6 lg:px-8 relative">
+        <div className={`min-h-screen font-sans flex flex-col items-center relative ${tab === 'tablero' ? 'px-2.5 sm:px-4' : 'px-4 sm:px-6 lg:px-8'}`}>
             {/* Ambient light */}
             <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
                 <div className="absolute -top-[15%] -left-[5%] w-[45vw] h-[45vw] rounded-full bg-accent-deep/20 blur-[130px] animate-float"></div>
@@ -631,7 +638,7 @@ const App: React.FC = () => {
             </div>
 
             <div className="w-full max-w-6xl mx-auto z-10 flex flex-col min-h-screen">
-                <Header />
+                {tab === 'tablero' ? <div className="h-3 sm:h-4" /> : <Header />}
 
                 <main className="flex-grow">
                     {syncEnabled && (syncState.status === 'error' || syncState.status === 'tokenRejected') && (
@@ -644,44 +651,52 @@ const App: React.FC = () => {
                             onAction={() => { if (syncState.status === 'tokenRejected') setSyncOpen(true); else void runSync(); }}
                         />
                     )}
-                    <div className="workspace-nav flex gap-1.5 mb-5 surface-inset rounded-2xl p-1.5 w-full sm:w-auto sm:inline-flex">
-                        {([['buscador', 'fa-magnifying-glass', 'Buscador'], ['tablero', 'fa-table-cells-large', 'Tablero']] as const).map(([id, icon, label]) => (
-                            <button
-                                key={id}
-                                type="button"
-                                onClick={() => setTab(id)}
-                                className={`focus-ring flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                    tab === id ? 'bg-accent/25 text-white shadow-[0_8px_24px_-12px_rgba(139,92,246,.9),inset_0_0_0_1px_rgba(167,139,250,.45)]' : 'text-brand-subtle hover:text-white hover:bg-white/[.04]'
-                                }`}
-                            >
-                                <i className={`fa-solid ${icon} mr-2`} />{label}
-                            </button>
-                        ))}
+                    <div className={`workspace-bar flex items-center gap-2 ${tab === 'tablero' ? 'mb-3' : 'mb-5'}`} data-tab={tab}>
+                        <div className="workspace-nav flex gap-1 surface-inset rounded-2xl p-1 shrink-0 w-full sm:w-auto data-[compact=true]:w-auto" data-compact={tab === 'tablero'}>
+                            {([['buscador', 'fa-magnifying-glass', 'Buscador'], ['tablero', 'fa-table-cells-large', 'Tablero']] as const).map(([id, icon, label]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    onClick={() => setTab(id)}
+                                    aria-pressed={tab === id}
+                                    title={label}
+                                    className={`focus-ring flex-1 sm:flex-none h-10 px-4 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                                        tab === id ? 'bg-accent/25 text-white shadow-[0_8px_24px_-12px_rgba(139,92,246,.9),inset_0_0_0_1px_rgba(167,139,250,.45)]' : 'text-brand-subtle hover:text-white hover:bg-white/[.04]'
+                                    }`}
+                                >
+                                    <i className={`fa-solid ${icon}`} />
+                                    {/* En el tablero, con poco ancho, solo icono: el sitio es para la partida. */}
+                                    <span className={`ml-2 ${tab === 'tablero' ? 'hidden min-[700px]:inline' : ''}`}>{label}</span>
+                                </button>
+                            ))}
+                        </div>
+                        {tab === 'tablero' && games.length > 0 && (
+                            <GameSwitcher
+                                compact
+                                games={games}
+                                activeId={activeGameId}
+                                onSelect={handleSelectGame}
+                                onCreate={handleCreateGame}
+                                onRename={handleRenameGame}
+                                onDelete={handleDeleteGame}
+                                onExport={handleExportGames}
+                                onImport={handleImportGames}
+                                lastBackupAt={lastBackupAt}
+                                storagePersisted={storagePersisted}
+                                syncLabel={syncLabel}
+                                syncEnabled={syncEnabled}
+                                syncStatus={syncState.status}
+                                saveStatus={saveStatus}
+                                onOpenSync={() => setSyncOpen(true)}
+                                deletedGames={deletedGames}
+                                onRestore={handleRestoreGame}
+                            />
+                        )}
                     </div>
 
-                    <section aria-label="Panel de tablero" className={`surface edge-light rounded-4xl shadow-[0_24px_70px_-30px_rgba(0,0,0,.9)] overflow-hidden animate-rise ${tab === 'tablero' ? '' : 'hidden'}`}>
-                        <div className="p-4 sm:p-6">
-                            {games.length > 0 && (
-                                <GameSwitcher
-                                    games={games}
-                                    activeId={activeGameId}
-                                    onSelect={handleSelectGame}
-                                    onCreate={handleCreateGame}
-                                    onRename={handleRenameGame}
-                                    onDelete={handleDeleteGame}
-                                    onExport={handleExportGames}
-                                    onImport={handleImportGames}
-                                    lastBackupAt={lastBackupAt}
-                                    storagePersisted={storagePersisted}
-                                    syncLabel={syncLabel}
-                                    syncEnabled={syncEnabled}
-                                    syncStatus={syncState.status}
-                                    saveStatus={saveStatus}
-                                    onOpenSync={() => setSyncOpen(true)}
-                                    deletedGames={deletedGames}
-                                    onRestore={handleRestoreGame}
-                                />
-                            )}
+                    <section aria-label="Panel de tablero" className={`surface edge-light rounded-3xl sm:rounded-4xl shadow-[0_24px_70px_-30px_rgba(0,0,0,.9)] ${tab === 'tablero' ? '' : 'hidden'}`}>
+                        {/* Sin overflow-hidden: recortaría el dock fijo del atril. */}
+                        <div className="p-2.5 sm:p-4">
                             <BoardPanel
                                 board={board}
                                 rack={boardRack}
@@ -771,7 +786,7 @@ const App: React.FC = () => {
                     onClose={() => setSyncOpen(false)}
                 />
             )}
-            <Toast message={toastMessage} action={toastAction} tone={toastTone} onClose={closeToast} />
+            <Toast message={toastMessage} action={toastAction} tone={toastTone} onClose={closeToast} placement={tab === 'tablero' ? 'top' : 'bottom'} />
         </div>
     );
 };

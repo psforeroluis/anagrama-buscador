@@ -102,10 +102,12 @@ button, input {
 }
 
 @media (max-width: 640px) {
-    .workspace-nav {
+    .workspace-bar[data-tab="buscador"] {
         position: sticky;
         top: 10px;
         z-index: 20;
+    }
+    .workspace-bar[data-tab="buscador"] .workspace-nav {
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
     }
@@ -136,3 +138,35 @@ button, input {
         transition-duration: .01ms !important;
     }
 }
+
+/* --- Tablero: tamaño de letra proporcional al tablero ---
+   El marco es un contenedor de consulta: cada casilla mide ~1/16 de su ancho,
+   así las letras se leen igual en pantalla partida que a pantalla completa. */
+.board-frame {
+    container-type: inline-size;
+}
+.board-labels {
+    font-size: 9px;
+    font-size: clamp(8px, calc(100cqw / 16 * .36), 13px);
+}
+.board-cell {
+    font-size: 9px;
+    font-size: calc(100cqw / 16 * .34);
+}
+.board-cell.has-letter {
+    font-size: 13px;
+    font-size: calc(100cqw / 16 * .6);
+}
+.board-cell .cell-sub {
+    font-size: 7px;
+    font-size: calc(100cqw / 16 * .26);
+}
+
+/* Fila de jugadas desplazable en horizontal, sin barra visible en táctil. */
+.move-strip {
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+}
+.move-strip::-webkit-scrollbar { display: none; }
+.move-strip > * { scroll-snap-align: start; }

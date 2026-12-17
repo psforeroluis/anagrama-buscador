@@ -7,6 +7,8 @@ interface SyncStatusChipProps {
     syncStatus: SyncStatus;
     syncLabel: string;
     onOpen: () => void;
+    /** Solo iconos, para la barra compacta del tablero; el texto va en el título. */
+    compact?: boolean;
 }
 
 const SAVE_TEXT = {
@@ -16,8 +18,24 @@ const SAVE_TEXT = {
 } as const;
 
 /** Estado de guardado local y de sincronización, por separado, junto a la lista de partidas. */
-const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ saveStatus, syncEnabled, syncStatus, syncLabel, onOpen }) => {
+const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ saveStatus, syncEnabled, syncStatus, syncLabel, onOpen, compact }) => {
     const bad = syncStatus === 'error' || syncStatus === 'tokenRejected';
+    if (compact) {
+        return (
+            <button
+                type="button"
+                onClick={onOpen}
+                role="status"
+                className={`focus-ring shrink-0 w-12 h-12 rounded-2xl surface-inset flex items-center justify-center transition-colors ${
+                    bad || saveStatus === 'error' ? 'text-red-300' : syncEnabled ? 'text-emerald-300/90 hover:text-white' : 'text-brand-subtle/80 hover:text-accent-soft'
+                }`}
+                title={`${SAVE_TEXT[saveStatus]} · ${syncLabel}`}
+                aria-label={`${SAVE_TEXT[saveStatus]}. ${syncLabel}. Abrir la sincronización`}
+            >
+                <i className={`fa-solid ${bad || saveStatus === 'error' ? 'fa-triangle-exclamation' : syncEnabled ? 'fa-cloud' : 'fa-arrows-rotate'} ${syncStatus === 'syncing' && syncEnabled ? 'animate-pulse' : ''}`} />
+            </button>
+        );
+    }
     return (
         <button
             type="button"

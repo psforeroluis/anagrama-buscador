@@ -7,6 +7,10 @@ interface ScrabbleBoardProps {
     onChange: (board: BoardState) => void;
     preview?: MoveTile[] | null;
     disabled?: boolean;
+    /** Ancho del tablero en px, calculado para que quepa en pantalla; sin él ocupa todo el ancho. */
+    size?: number | null;
+    /** Botones que acompañan al de dirección en la barra de encima del tablero. */
+    toolbar?: React.ReactNode;
 }
 
 const LETTER_RE = /^[a-záéíóúüñ]$/i;
@@ -18,7 +22,7 @@ const normalize = (ch: string) =>
 
 const COLUMN_LABELS = 'ABCDEFGHIJKLMNO'.split('');
 
-const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview, disabled }) => {
+const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview, disabled, size, toolbar }) => {
     const [cursor, setCursorState] = useState<{ row: number; col: number }>({ row: 7, col: 7 });
     const [dir, setDirState] = useState<'H' | 'V'>('H');
     const [focused, setFocused] = useState(false);
@@ -52,11 +56,6 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
         for (const t of preview ?? []) map.set(`${t.row}-${t.col}`, t);
         return map;
     }, [preview]);
-
-    const tilesOnBoard = board.letters.reduce(
-        (total, row) => total + [...row].filter(letter => letter !== '.').length,
-        0,
-    );
 
     const advance = useCallback((row: number, col: number, back = false) => {
         const step = back ? -1 : 1;
@@ -170,25 +169,33 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                 className="absolute opacity-0 w-px h-px pointer-events-none"
             />
 
-            <div className="mt-2 rounded-2xl bg-ink-900/55 border border-white/[.08] p-2 sm:p-3">
-                <div className="flex items-center justify-between gap-3 mb-2 px-1">
-                    <div className="flex items-center gap-2 text-[10px] sm:text-xs font-semibold text-brand-subtle">
-                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-amber-400/15 text-amber-300">
-                            <i className="fa-solid fa-crosshairs text-[9px]" />
-                        </span>
-                        {tilesOnBoard === 0 ? 'Empieza por la casilla central ★' : 'Coordenadas activas'}
-                    </div>
-                    <span className="text-[10px] text-brand-subtle/55 font-mono">A–O · 1–15</span>
-                </div>
+            {/* Barra compacta: dirección de escritura + acciones del panel. */}
+            <div className="flex items-center justify-between gap-2 h-9 mb-1.5">
+                <button
+                    type="button"
+                    onClick={() => { setDir(d => (d === 'H' ? 'V' : 'H')); inputRef.current?.focus(); }}
+                    className="focus-ring tile rounded-lg h-8 px-2.5 text-xs font-semibold text-brand-subtle hover:text-white transition-colors shrink-0"
+                    title="Toca una casilla y escribe · Enter cambia de dirección · Espacio marca comodín (*)"
+                    aria-label={`Escribo en ${dir === 'H' ? 'horizontal' : 'vertical'}; pulsa para cambiar`}
+                >
+                    <i className={`fa-solid fa-arrow-${dir === 'H' ? 'right' : 'down'} mr-1.5 text-accent-soft`} />
+                    {dir === 'H' ? 'Horizontal' : 'Vertical'}
+                </button>
+                {toolbar}
+            </div>
 
-                <div className="grid grid-cols-[18px_minmax(0,1fr)] sm:grid-cols-[24px_minmax(0,1fr)] gap-1.5 sm:gap-2 select-none touch-manipulation">
+            <div
+                className="board-frame rounded-2xl bg-ink-900/55 border border-white/[.08] p-1.5 sm:p-2 mx-auto"
+                style={size ? { width: size } : undefined}
+            >
+                <div className="grid grid-cols-[1.1em_minmax(0,1fr)] gap-x-1 gap-y-0.5 select-none touch-manipulation board-labels">
                     <div aria-hidden="true" />
-                    <div className="grid gap-[2px] px-0.5" style={{ gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))` }}>
-                        {COLUMN_LABELS.map(label => <span key={label} className="text-center text-[8px] sm:text-[10px] font-bold text-brand-subtle/70">{label}</span>)}
+                    <div className="grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))` }} aria-hidden="true">
+                        {COLUMN_LABELS.map(label => <span key={label} className="text-center font-bold text-brand-subtle/70">{label}</span>)}
                     </div>
 
                     <div className="grid gap-[2px]" style={{ gridTemplateRows: `repeat(${BOARD_SIZE}, minmax(0, 1fr))` }} aria-hidden="true">
-                        {Array.from({ length: BOARD_SIZE }, (_, i) => <span key={i} className="flex items-center justify-center text-[8px] sm:text-[10px] font-bold text-brand-subtle/70">{i + 1}</span>)}
+                        {Array.from({ length: BOARD_SIZE }, (_, i) => <span key={i} className="flex items-center justify-center font-bold text-brand-subtle/70">{i + 1}</span>)}
                     </div>
                     <div
                         className="grid gap-[2px] select-none touch-manipulation"
@@ -207,6 +214,7 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
 
                         let content: React.ReactNode = style.label;
                         let cls = style.cell;
+                        const showsLetter = hasTile || !!previewTile;
 
                         if (previewTile && !hasTile) {
                             content = previewTile.letter.toUpperCase();
@@ -217,7 +225,7 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                                 ? 'bg-amber-200 text-ink-900'
                                 : 'bg-amber-100/90 text-ink-900';
                         } else if (isCenter) {
-                            content = <i className="fa-solid fa-star text-[7px]" />;
+                            content = <i className="fa-solid fa-star" />;
                         }
 
                         const value = hasTile && !isBlank ? TILE_VALUES[letter] : null;
@@ -228,8 +236,8 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                                 type="button"
                                 tabIndex={-1}
                                 onClick={() => handleCellClick(row, col)}
-                                className={`relative aspect-square rounded-[3px] sm:rounded-[4px] flex items-center justify-center
-                                    text-[9px] sm:text-xs font-bold leading-none transition-colors ${cls}
+                                className={`board-cell ${showsLetter ? 'has-letter' : ''} relative aspect-square rounded-[3px] sm:rounded-[4px] flex items-center justify-center
+                                    font-bold leading-none transition-colors ${cls}
                                     ${isCursor && focused ? 'ring-2 ring-accent ring-offset-0 z-10' : ''}
                                     ${isCursor && !focused ? 'ring-1 ring-accent/50 z-10' : ''}
                                     ${isCenter && !hasTile ? 'ring-1 ring-amber-300/80 shadow-[0_0_12px_rgba(251,191,36,.32)] z-[1]' : ''}`}
@@ -237,15 +245,15 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                             >
                                 {content}
                                 {value !== null && (
-                                    <span className="absolute bottom-0 right-[1px] text-[6px] sm:text-[7px] font-semibold opacity-60">
+                                    <span className="cell-sub absolute bottom-0 right-[1px] font-semibold opacity-60">
                                         {value}
                                     </span>
                                 )}
                                 {hasTile && isBlank && (
-                                    <span className="absolute bottom-0 right-[1px] text-[6px] sm:text-[7px] font-bold text-fuchsia-700">*</span>
+                                    <span className="cell-sub absolute bottom-0 right-[1px] font-bold text-fuchsia-700">*</span>
                                 )}
                                 {isCursor && (
-                                    <span className={`absolute ${dir === 'H' ? 'right-0 top-1/2 -translate-y-1/2' : 'bottom-0 left-1/2 -translate-x-1/2'} text-accent text-[7px] leading-none`}>
+                                    <span className={`cell-sub absolute ${dir === 'H' ? 'right-0 top-1/2 -translate-y-1/2' : 'bottom-0 left-1/2 -translate-x-1/2'} text-accent leading-none`}>
                                         <i className={`fa-solid fa-caret-${dir === 'H' ? 'right' : 'down'}`} />
                                     </span>
                                 )}
@@ -255,18 +263,6 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                     )}
                     </div>
                 </div>
-            </div>
-
-            <div className="flex items-center gap-3 flex-wrap mt-3 text-[11px] text-brand-subtle/70">
-                <button
-                    type="button"
-                    onClick={() => { setDir(d => (d === 'H' ? 'V' : 'H')); inputRef.current?.focus(); }}
-                    className="focus-ring tile rounded-lg px-2.5 py-1 text-brand-subtle hover:text-white transition-colors"
-                >
-                    <i className={`fa-solid fa-arrow-${dir === 'H' ? 'right' : 'down'} mr-1.5`} />
-                    Escribo en {dir === 'H' ? 'horizontal' : 'vertical'}
-                </button>
-                <span>Toca una casilla y escribe · Enter cambia de dirección · Espacio marca comodín (*)</span>
             </div>
         </div>
     );

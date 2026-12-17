@@ -28,6 +28,8 @@ interface GameSwitcherProps {
     /** Partidas borradas que aún se pueden restaurar (la papelera). */
     deletedGames: Game[];
     onRestore: (id: string) => void;
+    /** Barra de una línea con la partida activa; la lista se abre como panel desplegable. */
+    compact?: boolean;
 }
 
 const relativeTime = (ts: number): string => {
@@ -50,9 +52,27 @@ const foldText = (text: string): string =>
 const SEARCH_FROM = 3;
 
 const GameSwitcher: React.FC<GameSwitcherProps> = ({
-    games, activeId, onSelect, onCreate, onRename, onDelete, onExport, onImport, lastBackupAt, storagePersisted, syncLabel, syncEnabled, syncStatus, saveStatus,
-    onOpenSync, deletedGames, onRestore,
+    games, activeId, onSelect: onSelectProp, onCreate, onRename, onDelete, onExport, onImport, lastBackupAt, storagePersisted, syncLabel, syncEnabled, syncStatus, saveStatus,
+    onOpenSync, deletedGames, onRestore, compact = false,
 }) => {
+    const [listOpen, setListOpen] = useState(false);
+    const popoverRef = useRef<HTMLDivElement | null>(null);
+    // En modo compacto, elegir o crear una partida cierra el panel para volver al tablero.
+    const onSelect = (id: string) => { onSelectProp(id); if (compact) setListOpen(false); };
+
+    useEffect(() => {
+        if (!listOpen) return;
+        const onDown = (e: PointerEvent) => {
+            const target = e.target as Node;
+            // Los diálogos van en un portal en <body>: un toque dentro de ellos no cierra el panel.
+            if (popoverRef.current?.contains(target) || (target as Element).closest?.('[data-overlay]')) return;
+            setListOpen(false);
+        };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setListOpen(false); };
+        document.addEventListener('pointerdown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+    }, [listOpen]);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [draft, setDraft] = useState('');
     const [confirming, setConfirming] = useState<Game | null>(null);
@@ -77,6 +97,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
     useEffect(() => { if (editingId) editRef.current?.select(); }, [editingId]);
 
     const startCreate = () => {
+        // El diálogo del nombre vive en el panel: se cierra al terminar de nombrarla.
         const game = onCreate();
         setNewName(game.name);
         setNaming(game);
@@ -87,6 +108,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
         const name = newName.trim().slice(0, 40);
         if (!keepDefault && name && name !== naming.name) onRename(naming.id, name);
         setNaming(null);
+        if (compact) setListOpen(false);
     };
 
     const startRename = (game: Game) => {
@@ -101,8 +123,8 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
         setEditingId(null);
     };
 
-    return (
-        <div className="mb-5">
+    const panel = (
+        <div className={compact ? '' : 'mb-5'}>
             <div className="flex items-center justify-between mb-2.5 ml-0.5 gap-3 flex-wrap">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-subtle">
                     <i className="fa-solid fa-layer-group mr-2" />
@@ -421,6 +443,49 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                         </div>
                     </div>
                 </Overlay>
+            )}
+        </div>
+    );
+
+    if (!compact) return panel;
+
+    const active = games.find(g => g.id === activeId);
+    return (
+        <div ref={popoverRef} className="relative flex-1 min-w-0 flex items-center gap-1.5">
+            <button
+                type="button"
+                onClick={() => setListOpen(open => !open)}
+                aria-haspopup="dialog"
+                aria-expanded={listOpen}
+                className={`focus-ring flex-1 min-w-0 h-12 rounded-2xl px-3.5 flex items-center gap-2.5 text-left transition-all ${
+                    listOpen ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(167,139,250,.5)]' : 'surface-inset hover:border-accent/40'
+                }`}
+                title="Cambiar de partida"
+            >
+                <i className="fa-solid fa-layer-group text-accent-soft text-sm shrink-0" />
+                <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-brand-text truncate leading-tight">{active?.name ?? 'Partida'}</span>
+                    <span className="block text-[10px] text-brand-subtle/70 leading-tight">
+                        {games.length} {games.length === 1 ? 'partida' : 'partidas'}
+                        {saveStatus === 'saving' && ' · guardando…'}
+                        {saveStatus === 'error' && <span className="text-red-300"> · error al guardar</span>}
+                    </span>
+                </span>
+                <i className={`fa-solid fa-chevron-down text-[10px] text-brand-subtle transition-transform ${listOpen ? 'rotate-180' : ''}`} />
+            </button>
+            <SyncStatusChip
+                compact
+                saveStatus={saveStatus}
+                syncEnabled={syncEnabled}
+                syncStatus={syncStatus}
+                syncLabel={syncLabel}
+                onOpen={onOpenSync}
+            />
+
+            {listOpen && (
+                <div className="absolute right-0 left-0 sm:left-auto sm:w-[420px] top-full mt-2 z-40 rounded-2xl bg-ink-700 border border-white/10 p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,.95)] max-h-[75svh] overflow-y-auto animate-pop">
+                    {panel}
+                </div>
             )}
         </div>
     );

@@ -16,6 +16,7 @@ const Overlay: React.FC<{ children: React.ReactNode; onClose?: () => void; class
     className = 'items-center justify-center',
 }) => createPortal(
     <div
+        data-overlay=""
         className={`fixed inset-0 z-50 bg-ink-900/92 flex p-4 overflow-y-auto ${className}`}
         onClick={onClose}
     >

@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070a12" />
+    <meta name="theme-color" content="#070a12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eef2f8" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="light dark" />
     <title>Anagrama — Buscador de Palabras</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -20,24 +22,43 @@
               sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
               mono: ['ui-monospace', '"SF Mono"', '"JetBrains Mono"', 'Menlo', 'monospace'],
             },
+            // Los colores que cambian entre modo claro y oscuro son variables
+            // (index.css): así cada clase sirve para los dos modos.
             colors: {
-              // Grises del modo oscuro de Apple y sus colores de sistema.
+              // «white» es el color de máximo contraste: blanco en oscuro y
+              // casi negro en claro. Los botones teñidos fuerzan blanco real.
+              white: 'rgb(var(--c-white) / <alpha-value>)',
               ink: {
-                900: '#050507',
-                800: '#111114',
-                700: '#1c1c1e',
-                600: '#2c2c2e',
-                500: '#3a3a3c',
-                400: '#48484a',
+                900: 'rgb(var(--ink-900) / <alpha-value>)',
+                800: 'rgb(var(--ink-800) / <alpha-value>)',
+                700: 'rgb(var(--ink-700) / <alpha-value>)',
+                600: 'rgb(var(--ink-600) / <alpha-value>)',
+                500: 'rgb(var(--ink-500) / <alpha-value>)',
+                400: 'rgb(var(--ink-400) / <alpha-value>)',
               },
               accent: {
-                DEFAULT: '#0a84ff',
-                soft: '#7cc0ff',
+                DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
+                soft: 'rgb(var(--accent-soft) / <alpha-value>)',
                 deep: '#5856d6',
               },
               aqua: '#32ade6',
-              'brand-text': '#f8fafc',
-              'brand-subtle': '#a7adbb',
+              'brand-text': 'rgb(var(--brand-text) / <alpha-value>)',
+              'brand-subtle': 'rgb(var(--brand-subtle) / <alpha-value>)',
+              // Textos de estado: pastel en oscuro, tono profundo en claro.
+              red: { 200: 'rgb(var(--red-200) / <alpha-value>)', 300: 'rgb(var(--red-300) / <alpha-value>)' },
+              amber: { 200: 'rgb(var(--amber-200) / <alpha-value>)', 300: 'rgb(var(--amber-300) / <alpha-value>)', 400: 'rgb(var(--amber-400) / <alpha-value>)' },
+              emerald: { 200: 'rgb(var(--emerald-200) / <alpha-value>)', 300: 'rgb(var(--emerald-300) / <alpha-value>)' },
+              ios: {
+                green: 'rgb(var(--ios-green) / <alpha-value>)',
+                yellow: 'rgb(var(--ios-yellow) / <alpha-value>)',
+                red: 'rgb(var(--ios-red) / <alpha-value>)',
+              },
+              prem: {
+                tp: 'rgb(var(--prem-tp) / <alpha-value>)',
+                dp: 'rgb(var(--prem-dp) / <alpha-value>)',
+                tl: 'rgb(var(--prem-tl) / <alpha-value>)',
+                dl: 'rgb(var(--prem-dl) / <alpha-value>)',
+              },
             },
             borderRadius: {
               '4xl': '2rem',

@@ -310,7 +310,7 @@ const ScreenshotImport: React.FC<ScreenshotImportProps> = ({ onApply, onClose, o
                             onPointerCancel={endDrag}
                         >
                             <img src={image.src} alt="Captura" className="w-full block pointer-events-none" />
-                            <div className="absolute inset-0 bg-ink-900/50 pointer-events-none" />
+                            <div className="absolute inset-0 bg-black/50 pointer-events-none" />
                             <div
                                 onPointerDown={startDrag('move')}
                                 className="absolute cursor-move shadow-[0_0_0_2px_rgba(100,176,255,.9)]"
@@ -425,13 +425,13 @@ const ScreenshotImport: React.FC<ScreenshotImportProps> = ({ onApply, onClose, o
                                     >
                                         {cell.value && (
                                             <span className={`absolute inset-0 flex items-center justify-center text-[10px] sm:text-xs font-bold ${
-                                                doubt ? 'bg-amber-400/85 text-ink-900' : 'bg-emerald-400/85 text-ink-900'
+                                                doubt ? 'bg-amber-400/85 text-[#08090f]' : 'bg-emerald-400/85 text-[#08090f]'
                                             }`}>
                                                 {cell.value.toUpperCase()}{cell.blank && <span className="text-[8px] align-super">*</span>}
                                             </span>
                                         )}
                                         {cell.hasTile && !cell.value && (
-                                            <span className="absolute inset-0 flex items-center justify-center bg-red-500/70 text-white text-[10px] font-bold">?</span>
+                                            <span className="absolute inset-0 flex items-center justify-center bg-red-500/70 text-[#fff] text-[10px] font-bold">?</span>
                                         )}
                                     </button>
                                 );

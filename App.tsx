@@ -632,7 +632,7 @@ const App: React.FC = () => {
     return (
         <div className={`min-h-screen font-sans flex flex-col items-center relative ${tab === 'tablero' ? 'px-2.5 sm:px-4' : 'px-4 sm:px-6 lg:px-8'}`}>
             {/* Ambient light */}
-            <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+            <div className="ambient fixed inset-0 pointer-events-none z-0 overflow-hidden">
                 <div className="absolute -top-[15%] -left-[8%] w-[50vw] h-[50vw] rounded-full bg-[#0a84ff]/25 blur-[120px] animate-float"></div>
                 <div className="absolute top-[30%] -right-[12%] w-[45vw] h-[45vw] rounded-full bg-[#5856d6]/25 blur-[130px] animate-float" style={{ animationDelay: '-7s' }}></div>
                 <div className="absolute -bottom-[15%] left-[20%] w-[40vw] h-[40vw] rounded-full bg-[#ff375f]/[.12] blur-[140px] animate-float" style={{ animationDelay: '-12s' }}></div>

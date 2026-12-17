@@ -278,7 +278,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
 
     const blanksPicker = (
         <div className="segmented h-12 flex items-center gap-0.5 shrink-0 pl-2.5" role="group" aria-label="Comodines en el atril">
-            <i className="fa-regular fa-square text-[#ffd60a]/80 text-xs mr-1" title="Comodines" aria-hidden="true" />
+            <i className="fa-regular fa-square text-ios-yellow/80 text-xs mr-1" title="Comodines" aria-hidden="true" />
             {[0, 1, 2].map(n => (
                 <button
                     key={n}
@@ -287,7 +287,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                     aria-pressed={blanks === n}
                     aria-label={`${n} comodines`}
                     className={`focus-ring w-9 h-full rounded-full text-sm font-bold transition-all ${
-                        blanks === n ? 'segment-on !text-[#ffd60a]' : 'text-brand-subtle hover:text-white'
+                        blanks === n ? 'segment-on !text-ios-yellow' : 'text-brand-subtle hover:text-white'
                     }`}
                 >{n}</button>
             ))}
@@ -347,7 +347,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                 type="button"
                 onClick={e => { e.stopPropagation(); onBlockWord(m.word); }}
                 className={size === 'sm'
-                    ? 'focus-ring h-9 w-9 rounded-full text-brand-subtle/80 hover:text-[#ff453a] hover:bg-[#ff453a]/15 transition-colors'
+                    ? 'focus-ring h-9 w-9 rounded-full text-brand-subtle/80 hover:text-ios-red hover:bg-[#ff453a]/15 transition-colors'
                     : 'focus-ring text-brand-subtle/70 hover:text-red-300 font-semibold'}
                 title={`Vetar ${m.word.toUpperCase()}: no volverá a sugerirse`}
                 aria-label={`Vetar ${m.word.toUpperCase()}`}
@@ -408,10 +408,10 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                             }`}
                         >
                             <div className="flex items-baseline gap-2">
-                                <span className="text-lg font-bold text-[#34c759] font-mono w-11 text-right shrink-0">{m.score}</span>
+                                <span className="text-lg font-bold text-ios-green font-mono w-11 text-right shrink-0">{m.score}</span>
                                 <span className="font-bold uppercase tracking-wide truncate">{m.word}</span>
                                 {m.bingo && (
-                                    <span className="text-[9px] font-bold uppercase bg-[#ffd60a]/20 text-[#ffd60a] rounded px-1.5 py-0.5 shrink-0">Bingo</span>
+                                    <span className="text-[9px] font-bold uppercase bg-[#ffd60a]/20 text-ios-yellow rounded px-1.5 py-0.5 shrink-0">Bingo</span>
                                 )}
                             </div>
                             <div className="flex items-center gap-2.5 mt-1 text-[11px] text-brand-subtle/70 flex-wrap">
@@ -440,9 +440,9 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                         >
                             <div className="min-w-0 pr-1">
                                 <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                                    <span className="text-base font-bold text-[#34c759] font-mono">{m.score}</span>
+                                    <span className="text-base font-bold text-ios-green font-mono">{m.score}</span>
                                     <span className="text-sm font-bold uppercase tracking-wide">{m.word}</span>
-                                    {m.bingo && <span className="text-[9px] font-bold uppercase bg-[#ffd60a]/20 text-[#ffd60a] rounded px-1 py-px">Bingo</span>}
+                                    {m.bingo && <span className="text-[9px] font-bold uppercase bg-[#ffd60a]/20 text-ios-yellow rounded px-1 py-px">Bingo</span>}
                                 </div>
                                 <div className="flex items-center gap-2 text-[10px] text-brand-subtle/70 whitespace-nowrap">
                                     {moveMeta(m)}

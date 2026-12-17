@@ -27,7 +27,7 @@ const SyncStatusChip: React.FC<SyncStatusChipProps> = ({ saveStatus, syncEnabled
                 onClick={onOpen}
                 role="status"
                 className={`focus-ring shrink-0 w-12 h-12 rounded-full glass-thick relative flex items-center justify-center transition-colors ${
-                    bad || saveStatus === 'error' ? 'text-red-300' : syncEnabled ? 'text-[#34c759] hover:text-white' : 'text-brand-subtle/80 hover:text-accent-soft'
+                    bad || saveStatus === 'error' ? 'text-red-300' : syncEnabled ? 'text-ios-green hover:text-white' : 'text-brand-subtle/80 hover:text-accent-soft'
                 }`}
                 title={`${SAVE_TEXT[saveStatus]} · ${syncLabel}`}
                 aria-label={`${SAVE_TEXT[saveStatus]}. ${syncLabel}. Abrir la sincronización`}

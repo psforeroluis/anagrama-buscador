@@ -190,7 +190,7 @@ const Results: React.FC<ResultsProps> = ({
             {best && (
                 <div className="surface edge-light rounded-3xl p-4 sm:p-5 mb-5 flex items-center gap-4 sm:gap-5 animate-pop">
                     <div className="w-12 h-12 rounded-2xl btn-primary flex items-center justify-center shrink-0 shadow-[0_10px_30px_-10px_rgba(10,132,255,.9)]">
-                        <i className="fa-solid fa-trophy text-white"></i>
+                        <i className="fa-solid fa-trophy text-[#fff]"></i>
                     </div>
                     <div className="min-w-0">
                         <p className="text-[11px] uppercase tracking-[0.14em] text-brand-subtle font-semibold">Mejor jugada</p>

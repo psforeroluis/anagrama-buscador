@@ -238,7 +238,7 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                                     font-bold leading-none transition-colors ${cls}
                                     ${isCursor && focused ? 'ring-2 ring-accent ring-offset-0 z-10' : ''}
                                     ${isCursor && !focused ? 'ring-1 ring-accent/50 z-10' : ''}
-                                    ${isCenter && !showsLetter ? 'ring-1 ring-[#ffd60a]/70 text-[#ffd60a] shadow-[0_0_14px_rgba(255,214,10,.3)] z-[1]' : ''}`}
+                                    ${isCenter && !showsLetter ? 'ring-1 ring-[#ffd60a]/70 text-ios-yellow shadow-[0_0_14px_rgba(255,214,10,.3)] z-[1]' : ''}`}
                                 aria-label={`fila ${row + 1} columna ${col + 1}${hasTile ? `, ficha ${letter.toUpperCase()}` : ' vacía'}`}
                             >
                                 {content}

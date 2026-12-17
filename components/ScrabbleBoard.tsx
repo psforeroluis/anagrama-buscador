@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { BoardState, MoveTile } from '../types';
-import { BOARD_SIZE, PREMIUM_ROWS, PREMIUM_STYLE, TILE_VALUES, setCell } from '../services/boardLayout';
+import { BOARD_SIZE, PREMIUM_ROWS, PREMIUM_STYLE, setCell } from '../services/boardLayout';
 
 interface ScrabbleBoardProps {
     board: BoardState;
@@ -226,7 +226,6 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                             content = <i className="fa-solid fa-star" />;
                         }
 
-                        const value = hasTile && !isBlank ? TILE_VALUES[letter] : null;
 
                         return (
                             <button
@@ -242,11 +241,6 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                                 aria-label={`fila ${row + 1} columna ${col + 1}${hasTile ? `, ficha ${letter.toUpperCase()}` : ' vacía'}`}
                             >
                                 {content}
-                                {value !== null && (
-                                    <span className="cell-sub absolute bottom-0 right-[1px] font-semibold opacity-60">
-                                        {value}
-                                    </span>
-                                )}
                                 {hasTile && isBlank && (
                                     <span className="cell-sub absolute bottom-0 right-[1px] font-bold text-[#d6246e]">*</span>
                                 )}

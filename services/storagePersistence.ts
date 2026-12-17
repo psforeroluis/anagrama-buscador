@@ -2,7 +2,7 @@
 // localStorage) cuando le falte espacio o tras días sin uso. En iPad y iPhone,
 // Safari lo concede sobre todo a la app instalada en la pantalla de inicio.
 
-import { logError } from './sync/diagnostics';
+import { logError } from './diagnostics';
 
 let request: Promise<boolean | null> | null = null;
 

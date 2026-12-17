@@ -2,9 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Game, sortByRecent } from '../services/gamesStore';
 import { countTiles } from '../services/boardLayout';
 import Overlay from './Overlay';
-import SyncStatusChip from './SyncStatusChip';
-import type { SyncStatus } from '../services/sync/syncEngine';
-import { TOMBSTONE_DAYS } from '../services/sync/constants';
+import { TOMBSTONE_DAYS } from '../services/trash';
 
 interface GameSwitcherProps {
     games: Game[];
@@ -20,11 +18,8 @@ interface GameSwitcherProps {
     lastBackupAt: number | null;
     /** `false` si el navegador puede borrar los datos de este aparato. */
     storagePersisted: boolean | null;
-    syncLabel: string;
-    syncEnabled: boolean;
-    syncStatus: SyncStatus;
+    /** Solo se muestra si falla el guardado en este aparato. */
     saveStatus: 'saved' | 'saving' | 'error';
-    onOpenSync: () => void;
     /** Partidas borradas que aún se pueden restaurar (la papelera). */
     deletedGames: Game[];
     onRestore: (id: string) => void;
@@ -52,8 +47,8 @@ const foldText = (text: string): string =>
 const SEARCH_FROM = 3;
 
 const GameSwitcher: React.FC<GameSwitcherProps> = ({
-    games, activeId, onSelect: onSelectProp, onCreate, onRename, onDelete, onExport, onImport, lastBackupAt, storagePersisted, syncLabel, syncEnabled, syncStatus, saveStatus,
-    onOpenSync, deletedGames, onRestore, compact = false,
+    games, activeId, onSelect: onSelectProp, onCreate, onRename, onDelete, onExport, onImport, lastBackupAt, storagePersisted, saveStatus,
+    deletedGames, onRestore, compact = false,
 }) => {
     const [listOpen, setListOpen] = useState(false);
     const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -131,13 +126,6 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                     Partidas · {games.length}
                 </span>
                 <div className="flex items-center gap-3 text-xs flex-wrap">
-                    <SyncStatusChip
-                        saveStatus={saveStatus}
-                        syncEnabled={syncEnabled}
-                        syncStatus={syncStatus}
-                        syncLabel={syncLabel}
-                        onOpen={onOpenSync}
-                    />
                     <div className="relative">
                         <button
                             type="button"
@@ -415,12 +403,9 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                                     {' · '}
                                     {countTiles(confirming.board.letters)} fichas en el tablero
                                 </p>
-                                {syncEnabled && (
-                                    <p className="text-sm text-amber-200/90 mt-2">
-                                        La sincronización está activa: también se eliminará en tus demás aparatos.
-                                        Podrás restaurarla desde «Eliminadas recientemente» durante {TOMBSTONE_DAYS} días.
-                                    </p>
-                                )}
+                                <p className="text-sm text-brand-subtle mt-2">
+                                    Podrás restaurarla desde «Eliminadas recientemente» durante {TOMBSTONE_DAYS} días.
+                                </p>
                             </div>
                         </div>
 
@@ -467,20 +452,11 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                     <span className="block text-sm font-semibold text-brand-text truncate leading-tight">{active?.name ?? 'Partida'}</span>
                     <span className="block text-[10px] text-brand-subtle/70 leading-tight">
                         {games.length} {games.length === 1 ? 'partida' : 'partidas'}
-                        {saveStatus === 'saving' && ' · guardando…'}
                         {saveStatus === 'error' && <span className="text-red-300"> · error al guardar</span>}
                     </span>
                 </span>
                 <i className={`fa-solid fa-chevron-down text-[10px] text-brand-subtle transition-transform ${listOpen ? 'rotate-180' : ''}`} />
             </button>
-            <SyncStatusChip
-                compact
-                saveStatus={saveStatus}
-                syncEnabled={syncEnabled}
-                syncStatus={syncStatus}
-                syncLabel={syncLabel}
-                onOpen={onOpenSync}
-            />
 
             {listOpen && (
                 <div className="absolute right-0 left-0 sm:left-auto sm:w-[420px] top-full mt-2 z-40 rounded-[24px] glass-thick p-3 max-h-[75svh] overflow-y-auto animate-pop">

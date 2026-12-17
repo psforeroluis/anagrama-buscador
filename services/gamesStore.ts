@@ -4,8 +4,8 @@
 
 import { BoardState } from '../types';
 import { BOARD_SIZE, emptyBoard } from './boardLayout';
-import { logError } from './sync/diagnostics';
-import { TOMBSTONE_MS } from './sync/constants';
+import { logError } from './diagnostics';
+import { TOMBSTONE_MS } from './trash';
 
 export interface Game {
     id: string;

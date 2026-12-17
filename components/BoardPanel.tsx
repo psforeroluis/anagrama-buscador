@@ -277,8 +277,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
     );
 
     const blanksPicker = (
-        <div className="segmented h-12 flex items-center gap-0.5 shrink-0 pl-2.5" role="group" aria-label="Comodines en el atril">
-            <i className="fa-regular fa-square text-ios-yellow/80 text-xs mr-1" title="Comodines" aria-hidden="true" />
+        <div className="segmented h-12 flex items-center gap-0.5 shrink-0" role="group" aria-label="Comodines en el atril" title="Comodines">
             {[0, 1, 2].map(n => (
                 <button
                     key={n}

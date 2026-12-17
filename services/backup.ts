@@ -7,7 +7,7 @@ import { Game, isValidGame, listGames, saveGame } from './gamesStore';
 import { loadBlocked, saveBlocked } from './wordBlocklist';
 import { exportTemplates, importTemplates } from './glyphStore';
 import { loadCandidates, saveCandidates } from './wordCandidates';
-import { logError } from './sync/diagnostics';
+import { logError } from './diagnostics';
 
 const FORMAT = 'anagrama-backup';
 const VERSION = 1;

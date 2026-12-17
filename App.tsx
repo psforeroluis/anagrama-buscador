@@ -11,10 +11,6 @@ import {
     Game, SaveOrigin, createGame, deleteGame, initGames, listDeletedGames, listGames, nextGameName, purgeDeleted, saveGame,
     getActiveId, setActiveId as persistActiveId,
 } from './services/gamesStore';
-import { syncEngine, subscribeSync, syncChipText } from './services/sync/syncRuntime';
-import type { SyncState } from './services/sync/syncEngine';
-import SyncPanel from './components/SyncPanel';
-import SyncErrorBanner from './components/SyncErrorBanner';
 import { blockWord, loadBlocked, saveBlocked, unblockWord } from './services/wordBlocklist';
 import { addCandidates, loadCandidates, removeCandidate, saveCandidates } from './services/wordCandidates';
 import { backupIsDue, deliverBackupFile, getLastBackupAt, prepareBackupFile, restoreBackup, ShareNeedsTapError } from './services/backup';
@@ -333,6 +329,15 @@ const App: React.FC = () => {
         setCandidateWords(removeCandidate(word));
     }, []);
 
+    // La sincronización con Vercel se retiró: borra el token y la copia previa
+    // que guardaba en este aparato. Las partidas no se tocan.
+    useEffect(() => {
+        try {
+            localStorage.removeItem('anagrama.sync.v1');
+            localStorage.removeItem('anagrama.preSyncBackup.v1');
+        } catch { /* modo privado */ }
+    }, []);
+
     // --- Carga inicial de partidas (migra el tablero único de la versión previa) ---
     useEffect(() => {
         let cancelled = false;
@@ -523,44 +528,6 @@ const App: React.FC = () => {
         });
     }, [games, activeGameId, showToast, closeToast, persistGame]);
 
-    // --- Sincronización entre aparatos ---
-    const [syncState, setSyncState] = useState<SyncState>(syncEngine.getState());
-    const [syncEnabled, setSyncEnabled] = useState(syncEngine.getMeta().enabled);
-    const [syncOpen, setSyncOpen] = useState(false);
-    const gamesRef = useRef<Game[]>([]);
-    gamesRef.current = games;
-    const activeIdRef = useRef('');
-    activeIdRef.current = activeGameId;
-    useEffect(() => subscribeSync(state => { setSyncState(state); setSyncEnabled(syncEngine.getMeta().enabled); }), []);
-
-    /** Sincroniza y vuelve a leer las partidas por si el servidor trajo cambios. */
-    const runSync = useCallback(async () => {
-        if (!syncEngine.getMeta().enabled) return;
-        await Promise.all([...pendingWrites.current]);
-        await syncEngine.sync();
-        await Promise.all([...pendingWrites.current]);
-        const stored = await listGames();
-        if (stored.length === 0) return;
-        setGames(stored);
-        const current = stored.find(g => g.id === activeIdRef.current) ?? stored[0];
-        const shown = gamesRef.current.find(g => g.id === current.id);
-        const changed = !shown || shown.rack !== current.rack || shown.blanks !== current.blanks
-            || shown.board.letters.join() !== current.board.letters.join()
-            || shown.board.blanks.join() !== current.board.blanks.join();
-        if (current.id !== activeIdRef.current || changed) {
-            // Solo se marca como "ya guardado" cuando el estado realmente cambia: si no, el
-            // efecto de guardado no se ejecuta y se tragaría la siguiente edición.
-            skipSaveRef.current = true;
-            setActiveGameId(current.id);
-            persistActiveId(current.id);
-            setBoard(current.board);
-            setBoardRack(current.rack);
-            setBoardBlanks(current.blanks);
-        }
-        const notice = syncEngine.getState().notices[0];
-        if (notice) showToast(notice);
-    }, [showToast]);
-
     // Papelera: partidas borradas que aún se pueden restaurar.
     const [deletedGames, setDeletedGames] = useState<Game[]>([]);
     useEffect(() => {
@@ -585,22 +552,10 @@ const App: React.FC = () => {
     }, [deletedGames, showToast]);
 
     const gamesLoaded = games.length > 0;
+    // Al cargar, borra para siempre las partidas que llevan más de 30 días en la papelera.
     useEffect(() => {
-        if (!gamesLoaded) return;
-        if (!syncEngine.getMeta().enabled) void purgeDeleted();
-        return syncEngine.start(runSync);
-    }, [gamesLoaded, runSync]);
-
-    // 2 s después de una edición se envía a segundo plano.
-    useEffect(() => {
-        if (!syncEnabled || !activeGameId) return;
-        syncEngine.notifyEdit();
-    }, [board, boardRack, boardBlanks, activeGameId, syncEnabled]);
-
-    const syncLabel = syncEnabled ? syncChipText(syncState, ts => {
-        const mins = Math.round((Date.now() - ts) / 60000);
-        return mins < 1 ? 'ahora' : mins < 60 ? `hace ${mins} min` : `hace ${Math.round(mins / 60)} h`;
-    }) : 'Sincronizar';
+        if (gamesLoaded) void purgeDeleted();
+    }, [gamesLoaded]);
 
     // Al abrir la pestaña de tablero preparamos el DAWG en segundo plano,
     // así el primer "Mejor jugada" ya lo encuentra listo.
@@ -642,16 +597,6 @@ const App: React.FC = () => {
                 {tab === 'tablero' ? <div className="h-3 sm:h-4" /> : <Header />}
 
                 <main className="flex-grow">
-                    {syncEnabled && (syncState.status === 'error' || syncState.status === 'tokenRejected') && (
-                        <SyncErrorBanner
-                            message={syncState.status === 'tokenRejected'
-                                ? 'El servidor no aceptó el token. Vuelve a pegarlo.'
-                                : syncState.error ?? 'No se pudo sincronizar.'}
-                            actionLabel={syncState.status === 'tokenRejected' ? 'Abrir sincronización' : 'Reintentar'}
-                            busy={syncState.status === 'syncing'}
-                            onAction={() => { if (syncState.status === 'tokenRejected') setSyncOpen(true); else void runSync(); }}
-                        />
-                    )}
                     <div className={`workspace-bar flex items-center gap-2 ${tab === 'tablero' ? 'mb-3' : 'mb-5'}`} data-tab={tab}>
                         <div className="workspace-nav glass-thick relative flex gap-1 rounded-full p-1 shrink-0 w-full sm:w-auto data-[compact=true]:w-auto" data-compact={tab === 'tablero'}>
                             {([['buscador', 'fa-magnifying-glass', 'Buscador'], ['tablero', 'fa-table-cells-large', 'Tablero']] as const).map(([id, icon, label]) => (
@@ -684,11 +629,7 @@ const App: React.FC = () => {
                                 onImport={handleImportGames}
                                 lastBackupAt={lastBackupAt}
                                 storagePersisted={storagePersisted}
-                                syncLabel={syncLabel}
-                                syncEnabled={syncEnabled}
-                                syncStatus={syncState.status}
                                 saveStatus={saveStatus}
-                                onOpenSync={() => setSyncOpen(true)}
                                 deletedGames={deletedGames}
                                 onRestore={handleRestoreGame}
                             />
@@ -770,23 +711,10 @@ const App: React.FC = () => {
                 </main>
 
                 <footer className="w-full text-center py-8 mt-8 text-xs text-brand-subtle/65">
-                    <p>{syncEnabled
-                        ? 'Tus partidas están sincronizadas entre tus aparatos con tu propio token.'
-                        : 'Tu tablero y tus partidas se guardan solo en este aparato.'}</p>
+                    <p>Tus partidas se guardan en este aparato. Para pasarlas a otro o no perderlas, usa la copia de seguridad (archivo JSON).</p>
                 </footer>
             </div>
 
-            {syncOpen && (
-                <SyncPanel
-                    state={syncState}
-                    enabled={syncEnabled}
-                    chipText={syncLabel}
-                    onEnable={token => { void syncEngine.enable(token).then(runSync); }}
-                    onDisable={() => { syncEngine.disable(); setSyncEnabled(false); }}
-                    onSyncNow={() => { void runSync(); }}
-                    onClose={() => setSyncOpen(false)}
-                />
-            )}
             <Toast message={toastMessage} action={toastAction} tone={toastTone} onClose={closeToast} placement={tab === 'tablero' ? 'top' : 'bottom'} />
         </div>
     );

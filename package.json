@@ -7,11 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/dictionary.mjs && node tests/regresion.mjs && node tests/persistence.mjs && node tests/sync.mjs && node tests/api.mjs",
+    "test": "node tests/dictionary.mjs && node tests/regresion.mjs && node tests/persistence.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vercel/blob": "^2.9.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

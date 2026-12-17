@@ -3,7 +3,7 @@
 
 import { BoardState } from '../types';
 import { normalizeWord } from './wordBlocklist';
-import { logError } from './sync/diagnostics';
+import { logError } from './diagnostics';
 
 const STORAGE_KEY = 'anagrama.candidates.v1';
 

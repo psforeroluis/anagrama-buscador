@@ -4,7 +4,7 @@
 // y el motor las ignora. Así es reversible, no se pierde si algún día se
 // actualiza el diccionario, y puedes revisar qué has vetado.
 
-import { logError } from './sync/diagnostics';
+import { logError } from './diagnostics';
 
 const STORAGE_KEY = 'anagrama.blocked.v1';
 

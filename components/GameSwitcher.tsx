@@ -152,7 +152,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                         {backupOpen && (
                             <>
                                 <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-10 cursor-default" onClick={() => setBackupOpen(false)} />
-                                <div role="menu" className="absolute right-0 top-full mt-1 z-20 surface rounded-xl p-1 w-64 shadow-[0_20px_50px_-20px_rgba(0,0,0,.95)]">
+                                <div role="menu" className="absolute right-0 top-full mt-1 z-20 surface edge-light rounded-xl p-1 w-64 shadow-[0_16px_40px_-20px_rgba(0,0,0,.6)]">
                                     <button
                                         type="button" role="menuitem"
                                         onClick={() => { setBackupOpen(false); onExport(); }}
@@ -195,13 +195,13 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
 
             {showSearch && (
                 <div className="relative mb-2">
-                    <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-subtle/50 text-xs" />
+                    <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-subtle/60 text-xs" />
                     <input
                         type="text"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                         placeholder="Buscar partida…"
-                        className="w-full pl-9 pr-9 py-2 surface-inset rounded-xl text-sm text-white placeholder-brand-subtle/40 focus:outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 transition-all"
+                        className="w-full pl-9 pr-9 py-2 surface-inset rounded-xl text-sm text-white placeholder-brand-subtle/55 focus:outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/15 transition-all"
                         aria-label="Buscar partida por nombre"
                     />
                     {query && (
@@ -233,11 +233,11 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                             onClick={() => { if (!isActive) onSelect(game.id); }}
                             className={`group relative rounded-xl px-3.5 py-2.5 flex items-center gap-3 transition-all cursor-pointer ${
                                 isActive
-                                    ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(167,139,250,.5)]'
+                                    ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(100,176,255,.5)]'
                                     : 'tile hover:bg-white/[.05]'
                             }`}
                         >
-                            <i className={`fa-solid fa-table-cells text-xs shrink-0 ${isActive ? 'text-accent-soft' : 'text-brand-subtle/40'}`} />
+                            <i className={`fa-solid fa-table-cells text-xs shrink-0 ${isActive ? 'text-accent-soft' : 'text-brand-subtle/60'}`} />
 
                             <div className="min-w-0 flex-1">
                                 {editingId === game.id ? (
@@ -268,7 +268,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                             <span className="text-[11px] text-brand-subtle/70 shrink-0 hidden sm:block">
                                 {tiles} fichas
                             </span>
-                            <span className="text-[11px] text-brand-subtle/50 shrink-0 w-[76px] text-right hidden sm:block">
+                            <span className="text-[11px] text-brand-subtle/60 shrink-0 w-[76px] text-right hidden sm:block">
                                 {relativeTime(game.updatedAt)}
                             </span>
 
@@ -307,7 +307,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                 <i className="fa-solid fa-plus mr-2.5" />Nueva partida
             </button>
 
-            <p className="text-[11px] text-brand-subtle/50 mt-2 ml-1">
+            <p className="text-[11px] text-brand-subtle/60 mt-2 ml-1">
                 Cada partida guarda su tablero y su atril. La que tocaste más recientemente va primero. Doble clic en el nombre para renombrarla.
             </p>
 
@@ -316,7 +316,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
             {naming && (
                 <Overlay onClose={() => finishNaming(true)}>
                     <form
-                        className="bg-ink-700 border border-white/10 rounded-3xl w-full max-w-sm p-6 my-auto shadow-[0_30px_80px_-20px_rgba(0,0,0,.95)]"
+                        className="glass-thick relative rounded-[28px] w-full max-w-sm p-6 my-auto"
                         onClick={e => e.stopPropagation()}
                         onSubmit={e => { e.preventDefault(); finishNaming(false); }}
                     >
@@ -401,7 +401,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
             {confirming && (
                 <Overlay onClose={() => setConfirming(null)}>
                     <div
-                        className="bg-ink-700 border border-white/10 rounded-3xl w-full max-w-sm p-6 my-auto shadow-[0_30px_80px_-20px_rgba(0,0,0,.95)]"
+                        className="glass-thick relative rounded-[28px] w-full max-w-sm p-6 my-auto"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="flex items-start gap-3.5">
@@ -457,12 +457,12 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
                 onClick={() => setListOpen(open => !open)}
                 aria-haspopup="dialog"
                 aria-expanded={listOpen}
-                className={`focus-ring flex-1 min-w-0 h-12 rounded-2xl px-3.5 flex items-center gap-2.5 text-left transition-all ${
-                    listOpen ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(167,139,250,.5)]' : 'surface-inset hover:border-accent/40'
+                className={`focus-ring glass-thick relative flex-1 min-w-0 h-12 rounded-full pl-4 pr-4 flex items-center gap-2.5 text-left transition-all ${
+                    listOpen ? 'ring-1 ring-accent/60' : ''
                 }`}
                 title="Cambiar de partida"
             >
-                <i className="fa-solid fa-layer-group text-accent-soft text-sm shrink-0" />
+                <span className="w-7 h-7 -ml-1.5 rounded-full bg-accent/20 flex items-center justify-center shrink-0"><i className="fa-solid fa-layer-group text-accent-soft text-xs" /></span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-brand-text truncate leading-tight">{active?.name ?? 'Partida'}</span>
                     <span className="block text-[10px] text-brand-subtle/70 leading-tight">
@@ -483,7 +483,7 @@ const GameSwitcher: React.FC<GameSwitcherProps> = ({
             />
 
             {listOpen && (
-                <div className="absolute right-0 left-0 sm:left-auto sm:w-[420px] top-full mt-2 z-40 rounded-2xl bg-ink-700 border border-white/10 p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,.95)] max-h-[75svh] overflow-y-auto animate-pop">
+                <div className="absolute right-0 left-0 sm:left-auto sm:w-[420px] top-full mt-2 z-40 rounded-[24px] glass-thick p-3 max-h-[75svh] overflow-y-auto animate-pop">
                     {panel}
                 </div>
             )}

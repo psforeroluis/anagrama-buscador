@@ -81,10 +81,10 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({ slots, onChange, disabled }
                     const isFixed = slot.letter !== '';
                     return (
                         <div key={slot.id} className="relative group flex flex-col items-center gap-0.5">
-                            <span className="text-[10px] text-brand-subtle/40 leading-none mb-0.5">{i + 1}</span>
+                            <span className="text-[10px] text-brand-subtle/60 leading-none mb-0.5">{i + 1}</span>
                             <div className={`w-11 h-11 rounded-xl transition-all ${
                                 isFixed
-                                    ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(167,139,250,.55)]'
+                                    ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(100,176,255,.55)]'
                                     : 'bg-amber-400/[.08] shadow-[inset_0_0_0_1.5px_rgba(251,191,36,.3)]'
                             }`}>
                                 <input
@@ -150,7 +150,7 @@ const BoardBuilder: React.FC<BoardBuilderProps> = ({ slots, onChange, disabled }
                 <div className="flex gap-4 mt-3 text-[11px] text-brand-subtle/60 items-center flex-wrap">
                     <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded bg-accent/40 inline-block"></span>
-                        Letra del tablero <span className="text-brand-subtle/40">(no gasta ficha)</span>
+                        Letra del tablero <span className="text-brand-subtle/60">(no gasta ficha)</span>
                     </span>
                     <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded bg-amber-400/40 inline-block"></span>

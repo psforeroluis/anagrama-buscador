@@ -23,7 +23,7 @@ const Toast: React.FC<ToastProps> = ({ message, action, tone = 'info', onClose, 
         // Centrado con flex y no con translate: la animación de entrada usa
         // `transform` y, al terminar, pisaba el -translate-x y lo descentraba.
         <div className={`fixed inset-x-0 z-50 flex justify-center px-4 pointer-events-none ${placement === 'top' ? 'top-3' : 'bottom-7'}`} role={tone === 'error' ? 'alert' : 'status'} aria-live={tone === 'error' ? 'assertive' : 'polite'}>
-            <div className="pointer-events-auto animate-rise max-w-[min(560px,100%)] surface rounded-2xl px-5 py-3 shadow-[0_20px_50px_-20px_rgba(0,0,0,.95)] flex items-center gap-3 text-sm">
+            <div className="pointer-events-auto animate-rise max-w-[min(560px,100%)] surface edge-light rounded-2xl px-5 py-3 shadow-[0_16px_40px_-20px_rgba(0,0,0,.6)] flex items-center gap-3 text-sm">
                 <i className={tone === 'error' ? 'fa-solid fa-triangle-exclamation text-red-300' : 'fa-solid fa-circle-check text-aqua'}></i>
                 <span className="font-medium text-brand-text">{message}</span>
                 {action && (

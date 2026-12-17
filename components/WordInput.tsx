@@ -73,7 +73,7 @@ const WordInput: React.FC<WordInputProps> = ({
                                 value={rackLetters}
                                 onChange={e => onRackChange(e.target.value)}
                                 placeholder="Ej.: R S T A E I L"
-                                className="w-full px-5 py-4 surface-inset rounded-2xl focus:outline-none focus:border-accent/60 focus:ring-4 focus:ring-accent/15 transition-all duration-200 text-2xl font-mono font-bold placeholder:text-lg placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder-brand-subtle/40 text-white disabled:opacity-40 uppercase tracking-[0.28em]"
+                                className="w-full px-5 py-4 surface-inset rounded-2xl focus:outline-none focus:border-accent/60 focus:ring-4 focus:ring-accent/15 transition-all duration-200 text-2xl font-mono font-bold placeholder:text-lg placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder-brand-subtle/55 text-white disabled:opacity-40 uppercase tracking-[0.28em]"
                                 disabled={isDisabled}
                                 aria-label="Tus fichas del maletín"
                             />
@@ -137,9 +137,9 @@ const WordInput: React.FC<WordInputProps> = ({
                         </div>
                         <p className="text-xs text-brand-subtle/60 mt-2 ml-0.5 leading-relaxed">
                             {parallelMode ? (
-                                <>Modo paralelo: la letra violeta <strong className="text-brand-subtle">no</strong> se escribe, solo indica que hay una ficha vecina en el tablero — tu palabra sale entera del maletín.</>
+                                <>Modo paralelo: la letra azul <strong className="text-brand-subtle">no</strong> se escribe, solo indica que hay una ficha vecina en el tablero — tu palabra sale entera del maletín.</>
                             ) : (
-                                <>Letra violeta = ya está en el tablero · Casilla ámbar = pones tu ficha.</>
+                                <>Letra azul = ya está en el tablero · Casilla ámbar = pones tu ficha.</>
                             )}
                         </p>
 
@@ -155,7 +155,7 @@ const WordInput: React.FC<WordInputProps> = ({
                                 disabled={isDisabled}
                                 onClick={() => onParallelModeChange(!parallelMode)}
                                 className={`focus-ring relative w-11 h-6 rounded-full transition-colors flex-shrink-0 disabled:opacity-40 ${
-                                    parallelMode ? 'bg-accent' : 'bg-ink-500'
+                                    parallelMode ? 'bg-[#34c759]' : 'bg-[rgba(120,120,128,.32)]'
                                 }`}
                             >
                                 <span
@@ -185,7 +185,7 @@ const WordInput: React.FC<WordInputProps> = ({
                 <div className="flex flex-col sm:flex-row-reverse gap-3 pt-1">
                     <button
                         type="submit"
-                        className="focus-ring w-full sm:w-2/3 px-8 py-4 rounded-2xl bg-gradient-to-r from-accent-deep via-accent to-aqua text-white font-bold tracking-tight hover:shadow-[0_18px_44px_-18px_rgba(124,58,237,.95)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none flex items-center justify-center text-base"
+                        className="focus-ring w-full sm:w-2/3 px-8 py-4 rounded-full btn-primary text-white font-bold tracking-tight hover:shadow-[0_18px_44px_-18px_rgba(10,132,255,.95)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none flex items-center justify-center text-base"
                         disabled={!canSearch}
                     >
                         {isLoading ? (
@@ -201,7 +201,7 @@ const WordInput: React.FC<WordInputProps> = ({
                     <button
                         type="button"
                         onClick={onClear}
-                        className="focus-ring w-full sm:w-1/3 px-6 py-4 tile rounded-2xl text-brand-subtle font-semibold hover:text-white hover:border-white/20 transition-all duration-200 flex items-center justify-center disabled:opacity-40"
+                        className="focus-ring w-full sm:w-1/3 px-6 py-4 tile rounded-full text-brand-subtle font-semibold hover:text-white hover:border-white/20 transition-all duration-200 flex items-center justify-center disabled:opacity-40"
                         disabled={isDisabled}
                     >
                         <i className="fa-solid fa-eraser mr-2"></i>Limpiar

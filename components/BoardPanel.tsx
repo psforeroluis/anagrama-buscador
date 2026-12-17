@@ -208,17 +208,15 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
     ] as const;
 
     const rankingPills = (
-        <div className="flex items-center gap-1" role="group" aria-label="Orden de las jugadas">
+        <div className="segmented flex items-center gap-0.5" role="group" aria-label="Orden de las jugadas">
             {rankingOptions.map(([id, label, title]) => (
                 <button
                     key={id}
                     type="button"
                     onClick={() => onRankingChange(id)}
                     aria-pressed={ranking === id}
-                    className={`focus-ring px-2.5 h-7 rounded-lg text-[11px] font-semibold transition-all ${
-                        ranking === id
-                            ? 'bg-accent/15 text-accent-soft shadow-[inset_0_0_0_1px_rgba(167,139,250,.35)]'
-                            : 'tile text-brand-subtle hover:text-white'
+                    className={`focus-ring px-3 h-6 rounded-full text-[11px] font-semibold transition-all ${
+                        ranking === id ? 'segment-on' : 'text-brand-subtle hover:text-white'
                     }`}
                     title={title}
                 >
@@ -254,7 +252,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             {census.unseenBlanks > 0 && (
                 <> · {census.unseenBlanks} {census.unseenBlanks > 1 ? 'comodines' : 'comodín'}</>
             )}
-            <span className="text-brand-subtle/40"> (bolsa + rival)</span>
+            <span className="text-brand-subtle/60"> (bolsa + rival)</span>
         </span>
     );
 
@@ -272,15 +270,15 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             enterKeyHint="search"
             disabled={!isWorkerReady}
             aria-label="Tu atril"
-            className={`w-full min-w-0 px-3.5 h-12 surface-inset rounded-xl focus:outline-none focus:border-accent/60 focus:ring-4 focus:ring-accent/15 transition-all text-xl font-mono font-bold placeholder:text-sm placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder-brand-subtle/50 text-white disabled:opacity-40 uppercase tracking-[0.2em] ${
+            className={`w-full min-w-0 px-4 h-12 surface-inset rounded-full focus:outline-none focus:border-accent/70 focus:ring-4 focus:ring-accent/20 transition-all text-xl font-mono font-bold placeholder:text-sm placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder-brand-subtle/50 text-white disabled:opacity-40 uppercase tracking-[0.2em] ${
                 invalidRackLetters.length > 0 ? 'border-red-400/60' : ''
             }`}
         />
     );
 
     const blanksPicker = (
-        <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Comodines en el atril">
-            <i className="fa-regular fa-square text-amber-300/70 text-xs mr-0.5" title="Comodines" aria-hidden="true" />
+        <div className="segmented h-12 flex items-center gap-0.5 shrink-0 pl-2.5" role="group" aria-label="Comodines en el atril">
+            <i className="fa-regular fa-square text-[#ffd60a]/80 text-xs mr-1" title="Comodines" aria-hidden="true" />
             {[0, 1, 2].map(n => (
                 <button
                     key={n}
@@ -288,10 +286,8 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                     onClick={() => onBlanksChange(n)}
                     aria-pressed={blanks === n}
                     aria-label={`${n} comodines`}
-                    className={`focus-ring w-9 h-12 rounded-xl text-sm font-bold transition-all ${
-                        blanks === n
-                            ? 'bg-amber-400/15 text-amber-300 shadow-[inset_0_0_0_1px_rgba(251,191,36,.5)]'
-                            : 'tile text-brand-subtle hover:text-white'
+                    className={`focus-ring w-9 h-full rounded-full text-sm font-bold transition-all ${
+                        blanks === n ? 'segment-on !text-[#ffd60a]' : 'text-brand-subtle hover:text-white'
                     }`}
                 >{n}</button>
             ))}
@@ -303,7 +299,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             type="button"
             onClick={onSolve}
             disabled={!canSolve}
-            className={`focus-ring h-12 rounded-xl bg-gradient-to-r from-accent-deep via-accent to-aqua text-white font-bold tracking-tight hover:shadow-[0_18px_44px_-18px_rgba(124,58,237,.95)] active:scale-[.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center shrink-0 ${
+            className={`focus-ring h-12 rounded-full btn-primary text-white font-bold tracking-tight transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center shrink-0 ${
                 compact ? 'px-4' : 'w-full px-6'
             }`}
             aria-label="Mejor jugada"
@@ -328,15 +324,15 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             <button
                 type="button"
                 onClick={() => setImporting(true)}
-                className="focus-ring tile rounded-lg h-8 px-2.5 text-xs text-accent-soft hover:text-white transition-colors font-semibold whitespace-nowrap"
+                className="focus-ring tile rounded-full h-8 px-3 text-xs text-brand-text hover:text-white transition-colors font-semibold whitespace-nowrap"
                 title="Leer el tablero desde una captura de pantalla"
             >
-                <i className="fa-solid fa-camera" /><span className="ml-1.5 hidden min-[480px]:inline">Leer captura</span>
+                <i className="fa-solid fa-camera text-accent-soft" /><span className="ml-1.5 hidden min-[480px]:inline">Leer captura</span>
             </button>
             <button
                 type="button"
                 onClick={() => { onBoardChange(emptyBoard()); onShowToast('Tablero vaciado'); }}
-                className="focus-ring tile rounded-lg h-8 px-2.5 text-xs text-brand-subtle/80 hover:text-red-300 transition-colors whitespace-nowrap"
+                className="focus-ring tile rounded-full h-8 px-3 text-xs text-brand-subtle/80 hover:text-red-300 transition-colors whitespace-nowrap"
                 title="Vaciar tablero"
                 aria-label="Vaciar tablero"
             >
@@ -351,7 +347,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                 type="button"
                 onClick={e => { e.stopPropagation(); onBlockWord(m.word); }}
                 className={size === 'sm'
-                    ? 'focus-ring h-9 w-9 rounded-lg text-brand-subtle/80 hover:text-red-300 hover:bg-red-500/15 transition-colors'
+                    ? 'focus-ring h-9 w-9 rounded-full text-brand-subtle/80 hover:text-[#ff453a] hover:bg-[#ff453a]/15 transition-colors'
                     : 'focus-ring text-brand-subtle/70 hover:text-red-300 font-semibold'}
                 title={`Vetar ${m.word.toUpperCase()}: no volverá a sugerirse`}
                 aria-label={`Vetar ${m.word.toUpperCase()}`}
@@ -362,7 +358,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                 type="button"
                 onClick={e => { e.stopPropagation(); applyMove(m); }}
                 className={size === 'sm'
-                    ? 'focus-ring h-9 px-3 rounded-lg bg-accent/25 text-white text-xs font-bold hover:bg-accent/40 transition-colors'
+                    ? 'focus-ring h-9 px-3.5 rounded-full btn-primary text-white text-xs font-bold'
                     : 'focus-ring text-accent-soft hover:text-white font-semibold'}
             >
                 <i className="fa-solid fa-check mr-1" />Aplicar
@@ -407,15 +403,15 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                         <div
                             onMouseEnter={() => setSelected(m)}
                             onClick={() => setSelected(m)}
-                            className={`rounded-xl px-3 py-2.5 cursor-pointer transition-all ${
-                                isSel ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(167,139,250,.5)]' : 'tile hover:bg-white/[.04]'
+                            className={`rounded-2xl px-3 py-2.5 cursor-pointer transition-all ${
+                                isSel ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(100,176,255,.5)]' : 'tile hover:bg-white/[.04]'
                             }`}
                         >
                             <div className="flex items-baseline gap-2">
-                                <span className="text-lg font-bold text-emerald-300 font-mono w-11 text-right shrink-0">{m.score}</span>
+                                <span className="text-lg font-bold text-[#34c759] font-mono w-11 text-right shrink-0">{m.score}</span>
                                 <span className="font-bold uppercase tracking-wide truncate">{m.word}</span>
                                 {m.bingo && (
-                                    <span className="text-[9px] font-bold uppercase bg-amber-400/20 text-amber-300 rounded px-1.5 py-0.5 shrink-0">Bingo</span>
+                                    <span className="text-[9px] font-bold uppercase bg-[#ffd60a]/20 text-[#ffd60a] rounded px-1.5 py-0.5 shrink-0">Bingo</span>
                                 )}
                             </div>
                             <div className="flex items-center gap-2.5 mt-1 text-[11px] text-brand-subtle/70 flex-wrap">
@@ -438,15 +434,15 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                     <li key={moveKey(m, i)} data-selected={isSel || undefined} className="shrink-0">
                         <div
                             onClick={() => setSelected(m)}
-                            className={`h-full rounded-xl pl-2.5 pr-1.5 flex items-center gap-2 cursor-pointer transition-all ${
-                                isSel ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(167,139,250,.55)]' : 'tile'
+                            className={`h-full rounded-2xl pl-3 pr-1.5 flex items-center gap-2 cursor-pointer transition-all ${
+                                isSel ? 'bg-accent/15 shadow-[inset_0_0_0_1.5px_rgba(100,176,255,.55)]' : 'tile'
                             }`}
                         >
                             <div className="min-w-0 pr-1">
                                 <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-                                    <span className="text-base font-bold text-emerald-300 font-mono">{m.score}</span>
+                                    <span className="text-base font-bold text-[#34c759] font-mono">{m.score}</span>
                                     <span className="text-sm font-bold uppercase tracking-wide">{m.word}</span>
-                                    {m.bingo && <span className="text-[9px] font-bold uppercase bg-amber-400/20 text-amber-300 rounded px-1 py-px">Bingo</span>}
+                                    {m.bingo && <span className="text-[9px] font-bold uppercase bg-[#ffd60a]/20 text-[#ffd60a] rounded px-1 py-px">Bingo</span>}
                                 </div>
                                 <div className="flex items-center gap-2 text-[10px] text-brand-subtle/70 whitespace-nowrap">
                                     {moveMeta(m)}
@@ -505,7 +501,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                                 autoCorrect="off"
                                 spellCheck={false}
                                 aria-label="Vetar una palabra a mano"
-                                className="flex-1 min-w-0 px-3 py-2 surface-inset rounded-xl text-sm font-mono uppercase text-white placeholder:normal-case placeholder:font-sans placeholder-brand-subtle/40 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all"
+                                className="flex-1 min-w-0 px-3 py-2 surface-inset rounded-xl text-sm font-mono uppercase text-white placeholder:normal-case placeholder:font-sans placeholder-brand-subtle/55 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all"
                             />
                             <button
                                 type="submit"
@@ -672,7 +668,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                         {warnings}
                         {solveButton(false)}
 
-                        <div className="surface-inset rounded-2xl p-3 flex-1 min-h-[220px] flex flex-col">
+                        <div className="surface-inset rounded-[22px] p-3 flex-1 min-h-[220px] flex flex-col">
                             {isLoading ? (
                                 <div className="flex-1 flex items-center justify-center"><Spinner /></div>
                             ) : !hasSearched ? (
@@ -703,7 +699,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
 
                 <div
                     ref={dockRef}
-                    className="sticky bottom-0 z-20 mt-2.5 -mx-1 rounded-2xl border border-white/[.09] bg-ink-800/90 backdrop-blur-xl p-2 shadow-[0_-12px_40px_-16px_rgba(0,0,0,.9)]"
+                    className="glass-thick sticky bottom-0 z-20 mt-2.5 -mx-1 rounded-[24px] p-2"
                     style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
                 >
                     <div className="flex items-center gap-1.5">

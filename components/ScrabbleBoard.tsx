@@ -174,7 +174,7 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                 <button
                     type="button"
                     onClick={() => { setDir(d => (d === 'H' ? 'V' : 'H')); inputRef.current?.focus(); }}
-                    className="focus-ring tile rounded-lg h-8 px-2.5 text-xs font-semibold text-brand-subtle hover:text-white transition-colors shrink-0"
+                    className="focus-ring tile rounded-full h-8 px-3 text-xs font-semibold text-brand-subtle hover:text-white transition-colors shrink-0"
                     title="Toca una casilla y escribe · Enter cambia de dirección · Espacio marca comodín (*)"
                     aria-label={`Escribo en ${dir === 'H' ? 'horizontal' : 'vertical'}; pulsa para cambiar`}
                 >
@@ -185,7 +185,7 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
             </div>
 
             <div
-                className="board-frame rounded-2xl bg-ink-900/55 border border-white/[.08] p-1.5 sm:p-2 mx-auto"
+                className="board-frame rounded-[20px] surface-inset p-1.5 sm:p-2 mx-auto"
                 style={size ? { width: size } : undefined}
             >
                 <div className="grid grid-cols-[1.1em_minmax(0,1fr)] gap-x-1 gap-y-0.5 select-none touch-manipulation board-labels">
@@ -218,12 +218,10 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
 
                         if (previewTile && !hasTile) {
                             content = previewTile.letter.toUpperCase();
-                            cls = 'bg-emerald-400/90 text-ink-900 shadow-[0_0_0_1.5px_rgba(52,211,153,.9)]';
+                            cls = 'cell-preview';
                         } else if (hasTile) {
                             content = letter.toUpperCase();
-                            cls = previewTile
-                                ? 'bg-amber-200 text-ink-900'
-                                : 'bg-amber-100/90 text-ink-900';
+                            cls = previewTile ? 'cell-tile-hit' : 'cell-tile';
                         } else if (isCenter) {
                             content = <i className="fa-solid fa-star" />;
                         }
@@ -236,11 +234,11 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                                 type="button"
                                 tabIndex={-1}
                                 onClick={() => handleCellClick(row, col)}
-                                className={`board-cell ${showsLetter ? 'has-letter' : ''} relative aspect-square rounded-[3px] sm:rounded-[4px] flex items-center justify-center
+                                className={`board-cell ${showsLetter ? 'has-letter' : ''} relative aspect-square flex items-center justify-center
                                     font-bold leading-none transition-colors ${cls}
                                     ${isCursor && focused ? 'ring-2 ring-accent ring-offset-0 z-10' : ''}
                                     ${isCursor && !focused ? 'ring-1 ring-accent/50 z-10' : ''}
-                                    ${isCenter && !hasTile ? 'ring-1 ring-amber-300/80 shadow-[0_0_12px_rgba(251,191,36,.32)] z-[1]' : ''}`}
+                                    ${isCenter && !showsLetter ? 'ring-1 ring-[#ffd60a]/70 text-[#ffd60a] shadow-[0_0_14px_rgba(255,214,10,.3)] z-[1]' : ''}`}
                                 aria-label={`fila ${row + 1} columna ${col + 1}${hasTile ? `, ficha ${letter.toUpperCase()}` : ' vacía'}`}
                             >
                                 {content}
@@ -250,7 +248,7 @@ const ScrabbleBoard: React.FC<ScrabbleBoardProps> = ({ board, onChange, preview,
                                     </span>
                                 )}
                                 {hasTile && isBlank && (
-                                    <span className="cell-sub absolute bottom-0 right-[1px] font-bold text-fuchsia-700">*</span>
+                                    <span className="cell-sub absolute bottom-0 right-[1px] font-bold text-[#d6246e]">*</span>
                                 )}
                                 {isCursor && (
                                     <span className={`cell-sub absolute ${dir === 'H' ? 'right-0 top-1/2 -translate-y-1/2' : 'bottom-0 left-1/2 -translate-x-1/2'} text-accent leading-none`}>

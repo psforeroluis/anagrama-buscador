@@ -633,8 +633,9 @@ const App: React.FC = () => {
         <div className={`min-h-screen font-sans flex flex-col items-center relative ${tab === 'tablero' ? 'px-2.5 sm:px-4' : 'px-4 sm:px-6 lg:px-8'}`}>
             {/* Ambient light */}
             <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-                <div className="absolute -top-[15%] -left-[5%] w-[45vw] h-[45vw] rounded-full bg-accent-deep/20 blur-[130px] animate-float"></div>
-                <div className="absolute top-[35%] -right-[10%] w-[40vw] h-[40vw] rounded-full bg-aqua/10 blur-[140px] animate-float" style={{ animationDelay: '-7s' }}></div>
+                <div className="absolute -top-[15%] -left-[8%] w-[50vw] h-[50vw] rounded-full bg-[#0a84ff]/25 blur-[120px] animate-float"></div>
+                <div className="absolute top-[30%] -right-[12%] w-[45vw] h-[45vw] rounded-full bg-[#5856d6]/25 blur-[130px] animate-float" style={{ animationDelay: '-7s' }}></div>
+                <div className="absolute -bottom-[15%] left-[20%] w-[40vw] h-[40vw] rounded-full bg-[#ff375f]/[.12] blur-[140px] animate-float" style={{ animationDelay: '-12s' }}></div>
             </div>
 
             <div className="w-full max-w-6xl mx-auto z-10 flex flex-col min-h-screen">
@@ -652,7 +653,7 @@ const App: React.FC = () => {
                         />
                     )}
                     <div className={`workspace-bar flex items-center gap-2 ${tab === 'tablero' ? 'mb-3' : 'mb-5'}`} data-tab={tab}>
-                        <div className="workspace-nav flex gap-1 surface-inset rounded-2xl p-1 shrink-0 w-full sm:w-auto data-[compact=true]:w-auto" data-compact={tab === 'tablero'}>
+                        <div className="workspace-nav glass-thick relative flex gap-1 rounded-full p-1 shrink-0 w-full sm:w-auto data-[compact=true]:w-auto" data-compact={tab === 'tablero'}>
                             {([['buscador', 'fa-magnifying-glass', 'Buscador'], ['tablero', 'fa-table-cells-large', 'Tablero']] as const).map(([id, icon, label]) => (
                                 <button
                                     key={id}
@@ -660,8 +661,8 @@ const App: React.FC = () => {
                                     onClick={() => setTab(id)}
                                     aria-pressed={tab === id}
                                     title={label}
-                                    className={`focus-ring flex-1 sm:flex-none h-10 px-4 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
-                                        tab === id ? 'bg-accent/25 text-white shadow-[0_8px_24px_-12px_rgba(139,92,246,.9),inset_0_0_0_1px_rgba(167,139,250,.45)]' : 'text-brand-subtle hover:text-white hover:bg-white/[.04]'
+                                    className={`focus-ring flex-1 sm:flex-none h-10 px-4 rounded-full text-sm font-semibold transition-all whitespace-nowrap ${
+                                        tab === id ? 'segment-on text-white' : 'text-brand-subtle hover:text-white hover:bg-white/[.06]'
                                     }`}
                                 >
                                     <i className={`fa-solid ${icon}`} />
@@ -694,7 +695,7 @@ const App: React.FC = () => {
                         )}
                     </div>
 
-                    <section aria-label="Panel de tablero" className={`surface edge-light rounded-3xl sm:rounded-4xl shadow-[0_24px_70px_-30px_rgba(0,0,0,.9)] ${tab === 'tablero' ? '' : 'hidden'}`}>
+                    <section aria-label="Panel de tablero" className={`surface edge-light rounded-3xl sm:rounded-4xl ${tab === 'tablero' ? '' : 'hidden'}`}>
                         {/* Sin overflow-hidden: recortaría el dock fijo del atril. */}
                         <div className="p-2.5 sm:p-4">
                             <BoardPanel
@@ -725,7 +726,7 @@ const App: React.FC = () => {
                         </div>
                     </section>
 
-                    <section aria-label="Buscador de palabras" className={`surface edge-light rounded-4xl shadow-[0_24px_70px_-30px_rgba(0,0,0,.9)] overflow-hidden animate-rise ${tab === 'buscador' ? '' : 'hidden'}`}>
+                    <section aria-label="Buscador de palabras" className={`surface edge-light rounded-4xl overflow-hidden animate-rise ${tab === 'buscador' ? '' : 'hidden'}`}>
                         <div className="p-5 sm:p-7">
                             <div className="search-intro flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 mb-6 border-b border-white/[.07]">
                                 <div>
@@ -768,7 +769,7 @@ const App: React.FC = () => {
                     </div>
                 </main>
 
-                <footer className="w-full text-center py-8 mt-8 text-xs text-brand-subtle/55">
+                <footer className="w-full text-center py-8 mt-8 text-xs text-brand-subtle/65">
                     <p>{syncEnabled
                         ? 'Tus partidas están sincronizadas entre tus aparatos con tu propio token.'
                         : 'Tu tablero y tus partidas se guardan solo en este aparato.'}</p>

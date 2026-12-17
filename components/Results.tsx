@@ -175,7 +175,7 @@ const Results: React.FC<ResultsProps> = ({
                                 onClick={() => setSortBy(opt)}
                                 className={`focus-ring px-3.5 py-1.5 rounded-lg transition-all ${
                                     sortBy === opt
-                                        ? 'bg-accent/20 text-accent-soft shadow-[inset_0_0_0_1px_rgba(167,139,250,.35)]'
+                                        ? 'bg-accent/20 text-accent-soft shadow-[inset_0_0_0_1px_rgba(100,176,255,.35)]'
                                         : 'text-brand-subtle hover:text-white'
                                 }`}
                             >
@@ -189,7 +189,7 @@ const Results: React.FC<ResultsProps> = ({
             {/* Best play highlight */}
             {best && (
                 <div className="surface edge-light rounded-3xl p-4 sm:p-5 mb-5 flex items-center gap-4 sm:gap-5 animate-pop">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-accent-deep to-aqua flex items-center justify-center shrink-0 shadow-[0_10px_30px_-10px_rgba(124,58,237,.9)]">
+                    <div className="w-12 h-12 rounded-2xl btn-primary flex items-center justify-center shrink-0 shadow-[0_10px_30px_-10px_rgba(10,132,255,.9)]">
                         <i className="fa-solid fa-trophy text-white"></i>
                     </div>
                     <div className="min-w-0">
@@ -211,7 +211,7 @@ const Results: React.FC<ResultsProps> = ({
                         onClick={() => setFilterLength(null)}
                         className={`focus-ring px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                             filterLength === null
-                                ? 'bg-accent text-ink-900'
+                                ? 'bg-accent text-white'
                                 : 'surface text-brand-subtle hover:text-white'
                         }`}
                     >
@@ -223,7 +223,7 @@ const Results: React.FC<ResultsProps> = ({
                             onClick={() => setFilterLength(filterLength === len ? null : len)}
                             className={`focus-ring px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                                 filterLength === len
-                                    ? 'bg-accent text-ink-900'
+                                    ? 'bg-accent text-white'
                                     : 'surface text-brand-subtle hover:text-white'
                             }`}
                         >
@@ -244,7 +244,7 @@ const Results: React.FC<ResultsProps> = ({
                         <div
                             key={word}
                             onClick={(e) => handleCopy(e, word)}
-                            className="group relative tile rounded-2xl p-3.5 transition-all duration-200 cursor-pointer hover:-translate-y-1 hover:border-accent/40 hover:shadow-[0_18px_40px_-24px_rgba(124,58,237,.9)] flex flex-col"
+                            className="group relative tile rounded-2xl p-3.5 transition-all duration-200 cursor-pointer hover:-translate-y-1 hover:border-accent/40 hover:shadow-[0_18px_40px_-24px_rgba(10,132,255,.9)] flex flex-col"
                         >
                             <div className="flex justify-between items-center mb-1">
                                 <span className="text-[11px] font-semibold text-brand-subtle/70 group-hover:text-accent-soft transition-colors">
@@ -277,7 +277,7 @@ const Results: React.FC<ResultsProps> = ({
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-ink-900/80 backdrop-blur-[2px] rounded-2xl gap-2">
                                 <button
                                     onClick={(e) => handleCopy(e, word)}
-                                    className="focus-ring w-9 h-9 rounded-full bg-accent text-ink-900 flex items-center justify-center hover:scale-110 transition-transform"
+                                    className="focus-ring w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center hover:scale-110 transition-transform"
                                     title="Copiar"
                                 >
                                     <i className="fa-regular fa-copy"></i>

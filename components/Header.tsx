@@ -4,7 +4,7 @@ const Header: React.FC = () => (
     <header className="pt-7 pb-7 sm:pt-10 sm:pb-9 animate-fade-in">
         <div className="flex flex-col items-center text-center gap-4">
             <span className="inline-flex items-center gap-2 surface-inset rounded-full px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-subtle">
-                <span className="w-1.5 h-1.5 rounded-full bg-aqua shadow-[0_0_10px_2px_rgba(34,211,238,.6)]"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-aqua shadow-[0_0_10px_2px_rgba(100,210,255,.6)]"></span>
                 Diccionario español · sin conexión
             </span>
 

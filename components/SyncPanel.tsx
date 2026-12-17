@@ -38,7 +38,7 @@ const SyncPanel: React.FC<SyncPanelProps> = ({ state, enabled, chipText, onEnabl
     return (
         <Overlay onClose={onClose}>
             <form
-                className="bg-ink-700 border border-white/10 rounded-3xl w-full max-w-md p-6 my-auto shadow-[0_30px_80px_-20px_rgba(0,0,0,.95)]"
+                className="glass-thick relative rounded-[28px] w-full max-w-md p-6 my-auto"
                 onClick={e => e.stopPropagation()}
                 onSubmit={e => { e.preventDefault(); if (token.trim()) { onEnable(token); setToken(''); } }}
             >

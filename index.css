@@ -1,13 +1,24 @@
 :root {
     color-scheme: dark;
     font-synthesis: none;
-    --app-bg: #080b14;
-    --app-panel: rgba(18, 24, 39, .78);
-    --app-panel-strong: rgba(11, 16, 29, .86);
-    --app-border: rgba(148, 163, 184, .16);
-    --app-accent: #8b5cf6;
-    --app-accent-bright: #a78bfa;
-    --app-cyan: #2dd4bf;
+    --app-bg: #070a12;
+    --app-accent: #0a84ff;
+    --app-accent-bright: #7cc0ff;
+
+    /* Materiales "Liquid Glass" del modo oscuro: superficie #141820 al 35–55 %
+       que difumina y satura lo de detrás, con un borde especular blanco al
+       18–35 % más intenso arriba a la izquierda. Las capas se separan con ese
+       borde y no con sombras duras. */
+    --glass-tint: 20, 24, 32;
+    --glass-fill: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 42%), rgba(var(--glass-tint), .40);
+    --glass-fill-thick: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 45%), rgba(var(--glass-tint), .55);
+    --glass-blur: blur(28px) saturate(185%);
+    --glass-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .16),
+        0 14px 36px -18px rgba(0, 0, 0, .5);
+    --rim: linear-gradient(135deg,
+        rgba(255, 255, 255, .35), rgba(255, 255, 255, .14) 24%, rgba(255, 255, 255, .03) 50%,
+        rgba(255, 255, 255, .06) 74%, rgba(255, 255, 255, .20));
 }
 
 html {
@@ -16,31 +27,42 @@ html {
 
 body {
     background-color: var(--app-bg);
+    /* Fondo con color para que el cristal tenga algo que refractar. */
     background-image:
-        radial-gradient(ellipse 80% 60% at 8% -10%, rgba(124, 58, 237, .24), transparent 60%),
-        radial-gradient(ellipse 70% 50% at 96% 8%, rgba(45, 212, 191, .14), transparent 60%),
-        radial-gradient(ellipse 90% 60% at 50% 110%, rgba(59, 130, 246, .08), transparent 60%);
+        radial-gradient(ellipse 70% 55% at 0% 0%, rgba(10, 132, 255, .45), transparent 62%),
+        radial-gradient(ellipse 60% 50% at 100% 10%, rgba(88, 86, 214, .42), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 100%, rgba(50, 173, 230, .28), transparent 62%),
+        radial-gradient(ellipse 55% 45% at 5% 95%, rgba(52, 199, 89, .12), transparent 60%),
+        linear-gradient(180deg, #0a0f1c, #070a12 60%, #090b16);
     background-attachment: fixed;
-    letter-spacing: -0.011em;
+    letter-spacing: -0.012em;
     min-width: 320px;
+    -webkit-font-smoothing: antialiased;
 }
 
-/* Fine grain so the flat dark surface doesn't band */
+/* Grano fino para que el fondo oscuro no haga bandas */
 body::before {
     content: '';
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: .035;
+    opacity: .03;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 ::selection {
-    background: rgba(167, 139, 250, .3);
+    background: rgba(10, 132, 255, .35);
 }
 
-/* Scrollbar */
+/* Velo de contraste: texto o insignias sobre zonas de fondo con mucho color. */
+.scrim {
+    background: rgba(7, 10, 18, .55);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Barra de desplazamiento fina, como en macOS */
 ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -49,57 +71,101 @@ body::before {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: #232838;
+    background: rgba(255, 255, 255, .16);
     border-radius: 999px;
-    border: 3px solid #08090f;
+    border: 3px solid transparent;
+    background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: #2f3548;
+    background-color: rgba(255, 255, 255, .26);
 }
 
-/* Glass surface used by cards and panels */
+/* Paneles grandes: cristal regular */
 .surface {
-    background: linear-gradient(145deg, rgba(30, 41, 66, .78), rgba(14, 20, 34, .72));
-    border: 1px solid var(--app-border);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: var(--glass-fill);
+    border: 1px solid rgba(255, 255, 255, .07);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
 }
 
-/* Same look as .surface but without backdrop-filter — for elements repeated
-   many times (result cards, chips), where compositing the blur is too costly. */
+/* Cristal grueso: barras flotantes, menús y diálogos que van sobre contenido. */
+.glass-thick {
+    background: var(--glass-fill-thick);
+    border: 1px solid rgba(255, 255, 255, .08);
+    backdrop-filter: blur(36px) saturate(200%);
+    -webkit-backdrop-filter: blur(36px) saturate(200%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .18),
+        0 16px 40px -20px rgba(0, 0, 0, .55);
+}
+
+/* Igual que el cristal pero sin desenfoque: para elementos repetidos
+   (tarjetas, chips), donde componer el blur cuesta demasiado. */
 .tile {
-    background: linear-gradient(180deg, rgba(40, 52, 80, .58), rgba(18, 25, 42, .58));
-    border: 1px solid rgba(148, 163, 184, .13);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .045));
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09);
 }
 
+/* Pozo hundido: campos de texto y zonas de contenido */
 .surface-inset {
-    background: var(--app-panel-strong);
-    border: 1px solid rgba(148, 163, 184, .15);
+    background: rgba(0, 0, 0, .30);
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35), inset 0 -1px 0 rgba(255, 255, 255, .04);
 }
 
-.workspace-nav {
-    box-shadow: 0 12px 32px -22px rgba(0, 0, 0, .9);
+/* Botón principal: cristal teñido de azul con brillo arriba */
+.btn-primary {
+    background: linear-gradient(180deg, rgba(64, 156, 255, .95), rgba(10, 132, 255, .95) 52%, rgba(0, 108, 230, .95));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .45),
+        inset 0 -1px 0 rgba(0, 0, 0, .18),
+        0 8px 22px -10px rgba(10, 132, 255, .7);
+}
+.btn-primary:not(:disabled):hover {
+    background: linear-gradient(180deg, rgba(88, 170, 255, 1), rgba(30, 144, 255, 1) 52%, rgba(10, 118, 240, 1));
+}
+
+/* Control segmentado al estilo iOS: pista hundida y botón elegido en cristal claro */
+.segmented {
+    background: rgba(118, 118, 128, .24);
+    border-radius: 999px;
+    padding: 3px;
+}
+.segment-on {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .14));
+    color: #fff;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .35),
+        0 3px 10px -2px rgba(0, 0, 0, .45);
 }
 
 .search-intro {
-    background: linear-gradient(90deg, rgba(139, 92, 246, .14), transparent 62%);
+    background: linear-gradient(90deg, rgba(10, 132, 255, .16), transparent 62%);
 }
 
 input:focus-visible,
 button:focus-visible {
-    outline: 2px solid rgba(45, 212, 191, .88);
+    outline: 2px solid rgba(10, 132, 255, .9);
     outline-offset: 3px;
 }
 
 button:disabled { filter: saturate(.55); }
 
 @media (hover: hover) {
-    .tile:hover { background: linear-gradient(180deg, rgba(51, 65, 96, .72), rgba(22, 31, 52, .72)); }
+    .tile:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .07)); }
 }
 
 button, input {
     -webkit-tap-highlight-color: transparent;
 }
+
+/* Respuesta al toque, como en iOS */
+button:not(:disabled):active {
+    transform: scale(.97);
+}
+button.board-cell:not(:disabled):active { transform: none; }
 
 @media (max-width: 640px) {
     .workspace-bar[data-tab="buscador"] {
@@ -108,26 +174,32 @@ button, input {
         z-index: 20;
     }
     .workspace-bar[data-tab="buscador"] .workspace-nav {
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
     }
 }
 
-/* Hairline highlight along the top edge of a card */
+/* Brillo especular en el borde de un panel: más fuerte arriba a la izquierda,
+   como la luz sobre un cristal curvo. */
 .edge-light {
     position: relative;
 }
-.edge-light::before {
+.edge-light::before,
+.glass-thick::before {
     content: '';
     position: absolute;
-    inset-inline: 12%;
-    top: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(196, 181, 253, .55), transparent);
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--rim);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
 }
 
 .focus-ring:focus-visible {
-    outline: 2px solid rgba(167, 139, 250, .75);
+    outline: 2px solid rgba(10, 132, 255, .85);
     outline-offset: 2px;
 }
 
@@ -136,6 +208,15 @@ button, input {
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
+    }
+}
+
+/* Sin transparencias si el sistema lo pide (Accesibilidad > Reducir transparencia). */
+@media (prefers-reduced-transparency: reduce) {
+    .surface, .glass-thick {
+        background: #141820;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
     }
 }
 
@@ -170,3 +251,34 @@ button, input {
 }
 .move-strip::-webkit-scrollbar { display: none; }
 .move-strip > * { scroll-snap-align: start; }
+
+/* Casillas: esquinas proporcionales y fichas con volumen, como piezas reales. */
+.board-cell {
+    border-radius: 4px;
+    border-radius: calc(100cqw / 16 * .2);
+}
+.cell-empty {
+    background: rgba(255, 255, 255, .055);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+.cell-tile {
+    background: linear-gradient(180deg, #fffaf0, #f3e6c8 70%, #e9d7ae);
+    color: #1d1d1f;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .95),
+        inset 0 -1.5px 0 rgba(120, 90, 30, .22),
+        0 1px 2px rgba(0, 0, 0, .45);
+}
+.cell-tile-hit {
+    background: linear-gradient(180deg, #fff3c4, #ffd969);
+    color: #1d1d1f;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 1.5px rgba(255, 214, 10, .9);
+}
+.cell-preview {
+    background: linear-gradient(180deg, #5fdc80, #34c759 60%, #28a745);
+    color: #04210e;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .55),
+        0 0 0 1.5px rgba(52, 199, 89, .55),
+        0 4px 14px -4px rgba(52, 199, 89, .8);
+}

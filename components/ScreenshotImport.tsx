@@ -279,7 +279,7 @@ const ScreenshotImport: React.FC<ScreenshotImportProps> = ({ onApply, onClose, o
                                 className="hidden"
                                 onChange={e => acceptFile(e.target.files?.[0])}
                             />
-                            <i className="fa-solid fa-image text-3xl text-brand-subtle/50 mb-3 block" />
+                            <i className="fa-solid fa-image text-3xl text-brand-subtle/60 mb-3 block" />
                             <p className="font-semibold">Arrastra la captura aquí</p>
                             <p className="text-xs text-brand-subtle/70 mt-1.5">
                                 o pégala con Ctrl+V · o toca para elegir un archivo
@@ -313,7 +313,7 @@ const ScreenshotImport: React.FC<ScreenshotImportProps> = ({ onApply, onClose, o
                             <div className="absolute inset-0 bg-ink-900/50 pointer-events-none" />
                             <div
                                 onPointerDown={startDrag('move')}
-                                className="absolute cursor-move shadow-[0_0_0_2px_rgba(167,139,250,.9)]"
+                                className="absolute cursor-move shadow-[0_0_0_2px_rgba(100,176,255,.9)]"
                                 style={{
                                     left: `${crop.x * 100}%`,
                                     top: `${crop.y * 100}%`,
@@ -351,7 +351,7 @@ const ScreenshotImport: React.FC<ScreenshotImportProps> = ({ onApply, onClose, o
                                 type="button"
                                 onClick={runRead}
                                 disabled={busy}
-                                className="focus-ring flex-1 px-6 py-3 rounded-2xl bg-gradient-to-r from-accent-deep via-accent to-aqua text-white font-bold disabled:opacity-40 transition-all"
+                                className="focus-ring flex-1 px-6 py-3 rounded-full btn-primary text-white font-bold disabled:opacity-40 transition-all"
                             >
                                 {busy
                                     ? <><i className="fa-solid fa-circle-notch fa-spin mr-2.5" />Leyendo…</>
@@ -449,7 +449,7 @@ const ScreenshotImport: React.FC<ScreenshotImportProps> = ({ onApply, onClose, o
                             <button
                                 type="button"
                                 onClick={applyBoard}
-                                className="focus-ring flex-1 px-6 py-3 rounded-2xl bg-gradient-to-r from-accent-deep via-accent to-aqua text-white font-bold transition-all"
+                                className="focus-ring flex-1 px-6 py-3 rounded-full btn-primary text-white font-bold transition-all"
                             >
                                 <i className="fa-solid fa-check mr-2.5" />
                                 Aplicar a la partida ({tiles.length} fichas)

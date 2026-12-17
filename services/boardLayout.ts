@@ -100,11 +100,12 @@ export const censusTiles = (
 };
 
 export const PREMIUM_STYLE: Record<string, { cell: string; label: string }> = {
-    T: { cell: 'bg-rose-500/25 text-rose-200/70', label: 'TP' },
-    D: { cell: 'bg-fuchsia-500/20 text-fuchsia-200/70', label: 'DP' },
-    t: { cell: 'bg-sky-500/25 text-sky-200/70', label: 'TL' },
-    d: { cell: 'bg-cyan-500/15 text-cyan-200/70', label: 'DL' },
-    '.': { cell: 'bg-ink-600/60 text-transparent', label: '' },
+    // Colores de sistema de Apple (rojo, morado, azul, cian) en cristal teñido.
+    T: { cell: 'bg-[#ff453a]/30 text-[#ffb3ad] shadow-[inset_0_1px_0_rgba(255,255,255,.14)]', label: 'TP' },
+    D: { cell: 'bg-[#bf5af2]/25 text-[#e6bfff] shadow-[inset_0_1px_0_rgba(255,255,255,.12)]', label: 'DP' },
+    t: { cell: 'bg-[#0a84ff]/30 text-[#a9d2ff] shadow-[inset_0_1px_0_rgba(255,255,255,.14)]', label: 'TL' },
+    d: { cell: 'bg-[#32ade6]/[.16] text-[#b5e9ff] shadow-[inset_0_1px_0_rgba(255,255,255,.12)]', label: 'DL' },
+    '.': { cell: 'cell-empty text-transparent', label: '' },
 };
 
 export const emptyBoard = () => ({

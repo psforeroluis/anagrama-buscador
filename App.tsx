@@ -1,11 +1,12 @@
-import React, { useState, useCallback, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import Header from './components/Header';
 import WordInput from './components/WordInput';
 import Results from './components/Results';
 import Toast, { ToastAction } from './components/Toast';
 import BoardPanel from './components/BoardPanel';
 import GameSwitcher from './components/GameSwitcher';
-import { FoundWord, SearchMode, BoardSlot, BoardMove, BoardState, MoveRanking } from './types';
+import { FoundWord, SearchMode, BoardSlot, BoardMove, BoardState, StrategyChoice, GameScores } from './types';
+import { pickStrategy, StrategyPick } from './services/autoStrategy';
 import { censusTiles, emptyBoard } from './services/boardLayout';
 import {
     Game, SaveOrigin, createGame, deleteGame, initGames, listDeletedGames, listGames, nextGameName, purgeDeleted, saveGame,
@@ -69,7 +70,22 @@ const App: React.FC = () => {
     const [boardSearched, setBoardSearched] = useState(false);
     const [blockedWords, setBlockedWords] = useState<string[]>(loadBlocked);
     const [candidateWords, setCandidateWords] = useState<string[]>(loadCandidates);
-    const [ranking, setRanking] = useState<MoveRanking>('equity');
+    // Por defecto la estrategia la decide la partida. Elegir una a mano solo
+    // dura hasta que cambias de partida: cada una vuelve a «Auto».
+    const [ranking, setRanking] = useState<StrategyChoice>('auto');
+    const [scores, setScores] = useState<GameScores>({});
+    /** La elección automática que produjo las jugadas que se ven ahora. */
+    const [usedPick, setUsedPick] = useState<StrategyPick | null>(null);
+
+    /** Pone en pantalla una partida: tablero, atril, marcador y estrategia de cero. */
+    const showGame = useCallback((game: Game) => {
+        setBoard(game.board);
+        setBoardRack(game.rack);
+        setBoardBlanks(game.blanks);
+        setScores({ me: game.myScore, rival: game.rivalScore });
+        setRanking('auto');
+        setUsedPick(null);
+    }, []);
 
     const toastTimerRef = useRef<number | null>(null);
     const closeToast = useCallback(() => {
@@ -233,13 +249,23 @@ const App: React.FC = () => {
     // --- Búsqueda de mejor jugada en el tablero ---
     // La lista de vetadas se pasa explícitamente para poder relanzar la
     // búsqueda con la lista recién cambiada, sin esperar al re-render.
-    const runBoardSearch = useCallback((blocked: string[], rankBy: MoveRanking) => {
+    // Lo que queda en la bolsa: lo que no has visto, menos el atril del
+    // rival. Con la bolsa vacía ya no robas, así que el deje deja de contar.
+    const bagSize = useMemo(() => {
+        const { unseen } = censusTiles(board.letters, board.blanks, boardRack, boardBlanks);
+        return Math.max(0, unseen - 7);
+    }, [board, boardRack, boardBlanks]);
+    const autoPick = useMemo(
+        () => pickStrategy(bagSize, scores.me, scores.rival),
+        [bagSize, scores],
+    );
+
+    const runBoardSearch = useCallback((blocked: string[], choice: StrategyChoice) => {
         if (!boardRack.trim() && boardBlanks === 0) return;
         setBoardLoading(true);
         setBoardSearched(true);
-        // Lo que queda en la bolsa: lo que no has visto, menos el atril del
-        // rival. Con la bolsa vacía ya no robas, así que el deje deja de contar.
-        const { unseen } = censusTiles(board.letters, board.blanks, boardRack, boardBlanks);
+        const rankBy = choice === 'auto' ? autoPick.rankBy : choice;
+        setUsedPick(choice === 'auto' ? autoPick : null);
         const requestId = ++boardRequestRef.current;
         workerRef.current?.postMessage({
             type: 'solveBoard',
@@ -251,21 +277,26 @@ const App: React.FC = () => {
                 blanks: boardBlanks,
                 limit: 120,
                 blocked,
-                bagSize: Math.max(0, unseen - 7),
+                bagSize,
                 rankBy,
             },
         });
-    }, [board, boardRack, boardBlanks]);
+    }, [board, boardRack, boardBlanks, bagSize, autoPick]);
 
     const handleSolveBoard = useCallback(
         () => runBoardSearch(blockedWords, ranking),
         [runBoardSearch, blockedWords, ranking],
     );
 
-    const handleRankingChange = useCallback((next: MoveRanking) => {
+    const handleRankingChange = useCallback((next: StrategyChoice) => {
         setRanking(next);
         if (boardSearched) runBoardSearch(blockedWords, next);
     }, [boardSearched, runBoardSearch, blockedWords]);
+
+    // Al aplicar tu jugada se suma a tu marcador, si lo llevas anotado.
+    const handleMoveApplied = useCallback((m: BoardMove) => {
+        setScores(prev => (prev.me === undefined ? prev : { ...prev, me: prev.me + m.score }));
+    }, []);
 
     const handleBlockWord = useCallback((word: string) => {
         const next = blockWord(word);
@@ -348,9 +379,7 @@ const App: React.FC = () => {
             const active = loaded.find(g => g.id === saved) ?? loaded[0];
             setGames(loaded);
             setActiveGameId(active.id);
-            setBoard(active.board);
-            setBoardRack(active.rack);
-            setBoardBlanks(active.blanks);
+            showGame(active);
         })();
         return () => { cancelled = true; };
     }, []);
@@ -364,12 +393,13 @@ const App: React.FC = () => {
         const current = games.find(g => g.id === activeGameId);
         if (!current) return;
         const updated: Game = {
-            ...current, board, rack: boardRack, blanks: boardBlanks, updatedAt: Date.now(),
+            ...current, board, rack: boardRack, blanks: boardBlanks,
+            myScore: scores.me, rivalScore: scores.rival, updatedAt: Date.now(),
             uses: (current.uses ?? 0) + 1,
         };
         setGames(prev => prev.map(g => g.id === activeGameId ? updated : g));
         void persistGame(updated);
-    }, [board, boardRack, boardBlanks, activeGameId, persistGame]);
+    }, [board, boardRack, boardBlanks, scores, activeGameId, persistGame]);
 
     const handleSelectGame = useCallback((id: string) => {
         const game = games.find(g => g.id === id);
@@ -377,9 +407,7 @@ const App: React.FC = () => {
         skipSaveRef.current = true;
         setActiveGameId(id);
         persistActiveId(id);
-        setBoard(game.board);
-        setBoardRack(game.rack);
-        setBoardBlanks(game.blanks);
+        showGame(game);
         // Abrir una partida también cuenta como usarla.
         const opened = { ...game, uses: (game.uses ?? 0) + 1, updatedAt: Date.now() };
         setGames(prev => prev.map(g => g.id === id ? opened : g));
@@ -393,9 +421,7 @@ const App: React.FC = () => {
         setGames(prev => [game, ...prev]);
         setActiveGameId(game.id);
         persistActiveId(game.id);
-        setBoard(game.board);
-        setBoardRack(game.rack);
-        setBoardBlanks(game.blanks);
+        showGame(game);
         return game;
     }, [games, persistGame]);
 
@@ -426,13 +452,13 @@ const App: React.FC = () => {
                 await persistGame(games.find(g => g.id === failed.id) ?? failed);
             }
             const current = games.find(g => g.id === activeGameId);
-            if (current) await persistGame({ ...current, board, rack: boardRack, blanks: boardBlanks });
+            if (current) await persistGame({ ...current, board, rack: boardRack, blanks: boardBlanks, myScore: scores.me, rivalScore: scores.rival });
             await Promise.all([...pendingWrites.current]);
             await deliverBackup(await prepareBackupFile());
         } catch {
             showToast('No se pudo generar la copia', undefined, { error: true });
         }
-    }, [games, activeGameId, board, boardRack, boardBlanks, persistGame, deliverBackup]);
+    }, [games, activeGameId, board, boardRack, boardBlanks, scores, persistGame, deliverBackup]);
     const exportGamesRef = useRef(handleExportGames);
     exportGamesRef.current = handleExportGames;
 
@@ -499,9 +525,7 @@ const App: React.FC = () => {
             skipSaveRef.current = true;
             setActiveGameId(next.id);
             persistActiveId(next.id);
-            setBoard(next.board);
-            setBoardRack(next.rack);
-            setBoardBlanks(next.blanks);
+            showGame(next);
         }
 
         // Confirmar no basta: un toque de más en el móvil se lleva un tablero
@@ -519,9 +543,7 @@ const App: React.FC = () => {
                     skipSaveRef.current = true;
                     setActiveGameId(deleted.id);
                     persistActiveId(deleted.id);
-                    setBoard(deleted.board);
-                    setBoardRack(deleted.rack);
-                    setBoardBlanks(deleted.blanks);
+                    showGame(deleted);
                 }
                 closeToast();
             },
@@ -656,6 +678,10 @@ const App: React.FC = () => {
                                 onShowToast={showToast}
                                 ranking={ranking}
                                 onRankingChange={handleRankingChange}
+                                autoPick={ranking === 'auto' ? (usedPick ?? autoPick) : null}
+                                scores={scores}
+                                onScoresChange={setScores}
+                                onMoveApplied={handleMoveApplied}
                                 blockedWords={blockedWords}
                                 onBlockWord={handleBlockWord}
                                 onUnblockWord={handleUnblockWord}

@@ -13,6 +13,9 @@ export interface Game {
     board: BoardState;
     rack: string;
     blanks: number;
+    /** Marcador anotado: tus puntos y los del rival. Ausente = sin anotar. */
+    myScore?: number;
+    rivalScore?: number;
     createdAt: number;
     updatedAt: number;
     /** Veces que se ha jugado la partida (ediciones y aperturas). Ausente en partidas antiguas. */
@@ -56,6 +59,7 @@ export const isValidGame = (g: unknown): g is Game => {
     return !!x && typeof x.id === 'string' && typeof x.name === 'string'
         && typeof x.rack === 'string' && Number.isInteger(x.blanks) && x.blanks >= 0 && x.blanks <= 2
         && Number.isFinite(x.createdAt) && Number.isFinite(x.updatedAt)
+        && [x.myScore, x.rivalScore].every(v => v === undefined || (Number.isInteger(v) && v >= 0 && v <= 9999))
         && (x.uses === undefined || (Number.isFinite(x.uses) && x.uses >= 0))
         && [x.lastUsedAt, x.deletedAt].every(v => v === undefined || Number.isFinite(v))
         && [x.rev, x.syncedRev].every(v => v === undefined || (Number.isInteger(v) && v >= 0))

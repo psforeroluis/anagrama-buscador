@@ -14,6 +14,15 @@ export interface MoveTile {
 
 export type MoveRanking = 'equity' | 'score' | 'defensa';
 
+/** Lo que eliges en la app: una estrategia fija o que la escoja la partida. */
+export type StrategyChoice = 'auto' | MoveRanking;
+
+/** Marcador anotado de la partida. Vacío = no se sabe. */
+export interface GameScores {
+    me?: number;
+    rival?: number;
+}
+
 export interface BoardMove {
     word: string;
     score: number;

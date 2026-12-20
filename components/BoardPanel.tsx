@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import ScrabbleBoard from './ScrabbleBoard';
 import ScreenshotImport from './ScreenshotImport';
 import Spinner from './Spinner';
-import { BoardMove, BoardState, MoveRanking } from '../types';
+import { BoardMove, BoardState, GameScores, StrategyChoice } from '../types';
+import { StrategyPick } from '../services/autoStrategy';
 import { censusTiles, countTiles, emptyBoard, setCell } from '../services/boardLayout';
 import { exportMaintenance, extractBoardWords } from '../services/wordCandidates';
 
@@ -21,8 +22,13 @@ interface BoardPanelProps {
     onBlanksChange: (n: number) => void;
     onSolve: () => void;
     onShowToast: (msg: string) => void;
-    ranking: MoveRanking;
-    onRankingChange: (r: MoveRanking) => void;
+    ranking: StrategyChoice;
+    onRankingChange: (r: StrategyChoice) => void;
+    /** Con «Auto»: qué estrategia se ha elegido y por qué. */
+    autoPick: StrategyPick | null;
+    scores: GameScores;
+    onScoresChange: (s: GameScores) => void;
+    onMoveApplied: (m: BoardMove) => void;
     blockedWords: string[];
     onBlockWord: (word: string) => void;
     onUnblockWord: (word: string) => void;
@@ -53,7 +59,7 @@ const DOCK_ESTIMATE = 160;
 const BoardPanel: React.FC<BoardPanelProps> = ({
     board, rack, blanks, moves, totalMoves, isLoading, isWorkerReady, loadError,
     hasSearched, onBoardChange, onRackChange, onBlanksChange, onSolve, onShowToast,
-    ranking, onRankingChange, blockedWords, onBlockWord, onUnblockWord,
+    ranking, onRankingChange, autoPick, scores, onScoresChange, onMoveApplied, blockedWords, onBlockWord, onUnblockWord,
     candidateWords, onCollectBoardWords, onRemoveCandidate, onVerifyMaintenance,
 }) => {
     const [selected, setSelected] = useState<BoardMove | null>(null);
@@ -158,8 +164,9 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
         onRackChange(m.leave ? m.leave.replace(/\*/g, '') : '');
         onBlanksChange(m.leave ? (m.leave.match(/\*/g) ?? []).length : 0);
         setSelected(null);
+        onMoveApplied(m);
         onShowToast(`Jugada aplicada: ${m.word.toUpperCase()} (+${m.score})`);
-    }, [board, onBoardChange, onRackChange, onBlanksChange, onShowToast]);
+    }, [board, onBoardChange, onRackChange, onBlanksChange, onShowToast, onMoveApplied]);
 
     const collectBoardWords = useCallback(async () => {
         const words = extractBoardWords(board);
@@ -202,6 +209,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
     }, [onVerifyMaintenance, onShowToast]);
 
     const rankingOptions = [
+        ['auto', 'Auto', 'La estrategia la elige la partida: el marcador y las fichas que quedan'],
         ['equity', 'Óptima', 'Ordena por puntos más el valor de las fichas que te quedas'],
         ['score', 'Puntos', 'Ordena solo por los puntos de esta jugada'],
         ['defensa', 'Defensa', 'Simula la respuesta del rival y descuenta lo que le dejas marcar'],
@@ -209,20 +217,27 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
 
     const rankingPills = (
         <div className="segmented flex items-center gap-0.5" role="group" aria-label="Orden de las jugadas">
-            {rankingOptions.map(([id, label, title]) => (
-                <button
-                    key={id}
-                    type="button"
-                    onClick={() => onRankingChange(id)}
-                    aria-pressed={ranking === id}
-                    className={`focus-ring px-3 h-6 rounded-full text-[11px] font-semibold transition-all ${
-                        ranking === id ? 'segment-on' : 'text-brand-subtle hover:text-white'
-                    }`}
-                    title={title}
-                >
-                    {label}
-                </button>
-            ))}
+            {rankingOptions.map(([id, label, title]) => {
+                // En «Auto» se marca también, más tenue, la estrategia que ha escogido.
+                const chosenByAuto = autoPick?.rankBy === id;
+                return (
+                    <button
+                        key={id}
+                        type="button"
+                        onClick={() => onRankingChange(id)}
+                        aria-pressed={ranking === id}
+                        className={`focus-ring h-6 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all ${
+                            id === 'auto' ? 'px-2.5' : 'px-2 min-[400px]:px-3'
+                        } ${
+                            ranking === id ? 'segment-on' : chosenByAuto ? 'text-accent-soft bg-white/[.06]' : 'text-brand-subtle hover:text-white'
+                        }`}
+                        title={chosenByAuto ? `Elegida por Auto: ${autoPick!.reason}` : title}
+                    >
+                        {id === 'auto' && <i className="fa-solid fa-wand-magic-sparkles mr-1 text-[10px] hidden min-[400px]:inline" />}
+                        {label}
+                    </button>
+                );
+            })}
         </div>
     );
 
@@ -315,11 +330,48 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
         </button>
     );
 
+    /** Marcador de la partida: lo usa «Auto» para decidir cómo jugar. */
+    const scoreInput = (who: 'me' | 'rival', label: string) => (
+        <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={scores[who] ?? ''}
+            onChange={e => {
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                onScoresChange({ ...scores, [who]: digits === '' ? undefined : Number(digits) });
+            }}
+            onFocus={e => e.currentTarget.select()}
+            placeholder={label}
+            aria-label={who === 'me' ? 'Tus puntos' : 'Puntos del rival'}
+            disabled={!isWorkerReady}
+            className={`w-[3.4rem] h-8 px-1 rounded-full surface-inset text-center text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:font-sans placeholder:font-normal placeholder-brand-subtle/50 disabled:opacity-40 ${
+                who === 'me' ? 'text-ios-green' : 'text-brand-text'
+            }`}
+        />
+    );
+    const scoreDiff = scores.me !== undefined && scores.rival !== undefined ? scores.me - scores.rival : null;
+    const scoreboard = (
+        <div
+            className="flex items-center gap-1 shrink-0"
+            role="group"
+            aria-label="Marcador"
+            title={scoreDiff === null
+                ? 'Anota el marcador y la estrategia Auto se adapta a cómo va la partida'
+                : `Diferencia: ${scoreDiff > 0 ? '+' : ''}${scoreDiff}`}
+        >
+            {scoreInput('me', 'Tú')}
+            <span className="text-brand-subtle/50 text-xs">–</span>
+            {scoreInput('rival', 'Rival')}
+        </div>
+    );
+
     const boardToolbar = (
         <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[11px] text-brand-subtle/70 mr-1 whitespace-nowrap hidden min-[420px]:inline">
+            <span className="text-[11px] text-brand-subtle/70 mr-1 whitespace-nowrap hidden min-[760px]:inline">
                 {tilesOnBoard} fichas
             </span>
+            {scoreboard}
             <button
                 type="button"
                 onClick={() => setImporting(true)}
@@ -682,6 +734,11 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                                             {totalMoves.toLocaleString('es')} legales
                                         </span>
                                     </div>
+                                    {autoPick && (
+                                        <p className="text-[11px] leading-snug text-accent-soft/90 -mt-1 pb-2.5" role="status">
+                                            <i className="fa-solid fa-wand-magic-sparkles mr-1.5" />{autoPick.reason}
+                                        </p>
+                                    )}
                                     {movesList}
                                 </>
                             )}
@@ -716,8 +773,11 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
                             <>
                                 <div className="flex items-center justify-between gap-2 mb-1.5 h-7">
                                     {rankingPills}
-                                    <span className="text-[11px] text-brand-subtle/70 whitespace-nowrap truncate">
-                                        {totalMoves.toLocaleString('es')} legales
+                                    <span
+                                        className={`text-[11px] whitespace-nowrap truncate ${autoPick ? 'text-accent-soft/90' : 'text-brand-subtle/70'}`}
+                                        title={autoPick?.reason}
+                                    >
+                                        {autoPick ? autoPick.short : `${totalMoves.toLocaleString('es')} legales`}
                                     </span>
                                 </div>
                                 {movesStrip}

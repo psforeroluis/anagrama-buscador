@@ -7,7 +7,8 @@ import BoardPanel from './components/BoardPanel';
 import GameSwitcher from './components/GameSwitcher';
 import { FoundWord, SearchMode, BoardSlot, BoardMove, BoardState, StrategyChoice, GameScores } from './types';
 import { pickStrategy, StrategyPick } from './services/autoStrategy';
-import { censusTiles, emptyBoard } from './services/boardLayout';
+import { censusTiles, countTiles, emptyBoard } from './services/boardLayout';
+import { detectPlay } from './services/playScore';
 import {
     Game, SaveOrigin, createGame, deleteGame, initGames, listDeletedGames, listGames, nextGameName, purgeDeleted, saveGame,
     getActiveId, setActiveId as persistActiveId,
@@ -76,6 +77,11 @@ const App: React.FC = () => {
     const [scores, setScores] = useState<GameScores>({});
     /** La elección automática que produjo las jugadas que se ven ahora. */
     const [usedPick, setUsedPick] = useState<StrategyPick | null>(null);
+    /**
+     * Tablero y puntos del rival al empezar su turno. Las fichas que escribes a
+     * mano desde entonces son su jugada y se suman solas a su marcador.
+     */
+    const [turnBase, setTurnBase] = useState<{ board: BoardState; rival?: number }>(() => ({ board: emptyBoard() }));
 
     /** Pone en pantalla una partida: tablero, atril, marcador y estrategia de cero. */
     const showGame = useCallback((game: Game) => {
@@ -83,6 +89,7 @@ const App: React.FC = () => {
         setBoardRack(game.rack);
         setBoardBlanks(game.blanks);
         setScores({ me: game.myScore, rival: game.rivalScore });
+        setTurnBase({ board: game.board, rival: game.rivalScore });
         setRanking('auto');
         setUsedPick(null);
     }, []);
@@ -293,10 +300,41 @@ const App: React.FC = () => {
         if (boardSearched) runBoardSearch(blockedWords, next);
     }, [boardSearched, runBoardSearch, blockedWords]);
 
-    // Al aplicar tu jugada se suma a tu marcador, si lo llevas anotado.
-    const handleMoveApplied = useCallback((m: BoardMove) => {
+    // La jugada del rival: lo escrito a mano desde que empezó su turno. Mientras
+    // la escribes, su marcador va mostrando lo que llevaba más lo que suma.
+    const pendingPlay = useMemo(() => detectPlay(turnBase.board, board), [turnBase, board]);
+    useEffect(() => {
+        if (turnBase.rival === undefined) return;
+        const next = turnBase.rival + (pendingPlay?.score ?? 0);
+        setScores(prev => (prev.rival === next ? prev : { ...prev, rival: next }));
+    }, [turnBase, pendingPlay]);
+    // Vaciar el tablero empieza de cero: lo que escribas después es nuevo.
+    useEffect(() => {
+        if (countTiles(board.letters) === 0 && countTiles(turnBase.board.letters) > 0) {
+            setTurnBase(prev => ({ board, rival: prev.rival }));
+        }
+    }, [board, turnBase]);
+
+    // Al aplicar tu jugada se suma a tu marcador, si lo llevas anotado, y la
+    // del rival queda cerrada: empieza su siguiente turno.
+    const handleMoveApplied = useCallback((m: BoardMove, nextBoard: BoardState) => {
         setScores(prev => (prev.me === undefined ? prev : { ...prev, me: prev.me + m.score }));
-    }, []);
+        setTurnBase({ board: nextBoard, rival: scores.rival });
+    }, [scores.rival]);
+
+    // Cambiar a mano los puntos del rival los da por buenos tal cual.
+    const handleScoresChange = useCallback((next: GameScores) => {
+        setScores(next);
+        if (next.rival !== scores.rival) setTurnBase({ board, rival: next.rival });
+    }, [board, scores.rival]);
+
+    // La jugada escrita a mano era tuya: sus puntos pasan a tu marcador.
+    const handleClaimPlay = useCallback(() => {
+        if (!pendingPlay) return;
+        setScores(prev => ({ me: prev.me === undefined ? prev.me : prev.me + pendingPlay.score, rival: turnBase.rival }));
+        setTurnBase(prev => ({ board, rival: prev.rival }));
+        showToast(`${pendingPlay.word} (+${pendingPlay.score}) pasa a tu marcador`);
+    }, [pendingPlay, turnBase.rival, board, showToast]);
 
     const handleBlockWord = useCallback((word: string) => {
         const next = blockWord(word);
@@ -680,8 +718,10 @@ const App: React.FC = () => {
                                 onRankingChange={handleRankingChange}
                                 autoPick={ranking === 'auto' ? (usedPick ?? autoPick) : null}
                                 scores={scores}
-                                onScoresChange={setScores}
+                                onScoresChange={handleScoresChange}
                                 onMoveApplied={handleMoveApplied}
+                                pendingPlay={turnBase.rival === undefined ? null : pendingPlay}
+                                onClaimPlay={handleClaimPlay}
                                 blockedWords={blockedWords}
                                 onBlockWord={handleBlockWord}
                                 onUnblockWord={handleUnblockWord}

@@ -4,6 +4,7 @@ import ScreenshotImport from './ScreenshotImport';
 import Spinner from './Spinner';
 import { BoardMove, BoardState, GameScores, StrategyChoice } from '../types';
 import { StrategyPick } from '../services/autoStrategy';
+import { DetectedPlay } from '../services/playScore';
 import { censusTiles, countTiles, emptyBoard, setCell } from '../services/boardLayout';
 import { exportMaintenance, extractBoardWords } from '../services/wordCandidates';
 
@@ -28,7 +29,10 @@ interface BoardPanelProps {
     autoPick: StrategyPick | null;
     scores: GameScores;
     onScoresChange: (s: GameScores) => void;
-    onMoveApplied: (m: BoardMove) => void;
+    onMoveApplied: (m: BoardMove, nextBoard: BoardState) => void;
+    /** Jugada escrita a mano desde tu última jugada: cuenta para el rival. */
+    pendingPlay: DetectedPlay | null;
+    onClaimPlay: () => void;
     blockedWords: string[];
     onBlockWord: (word: string) => void;
     onUnblockWord: (word: string) => void;
@@ -59,7 +63,7 @@ const DOCK_ESTIMATE = 160;
 const BoardPanel: React.FC<BoardPanelProps> = ({
     board, rack, blanks, moves, totalMoves, isLoading, isWorkerReady, loadError,
     hasSearched, onBoardChange, onRackChange, onBlanksChange, onSolve, onShowToast,
-    ranking, onRankingChange, autoPick, scores, onScoresChange, onMoveApplied, blockedWords, onBlockWord, onUnblockWord,
+    ranking, onRankingChange, autoPick, scores, onScoresChange, onMoveApplied, pendingPlay, onClaimPlay, blockedWords, onBlockWord, onUnblockWord,
     candidateWords, onCollectBoardWords, onRemoveCandidate, onVerifyMaintenance,
 }) => {
     const [selected, setSelected] = useState<BoardMove | null>(null);
@@ -160,11 +164,12 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             letters = setCell(letters, t.row, t.col, t.letter);
             blanksRows = setCell(blanksRows, t.row, t.col, t.blank ? '1' : '0');
         }
-        onBoardChange({ letters, blanks: blanksRows });
+        const next = { letters, blanks: blanksRows };
+        onBoardChange(next);
         onRackChange(m.leave ? m.leave.replace(/\*/g, '') : '');
         onBlanksChange(m.leave ? (m.leave.match(/\*/g) ?? []).length : 0);
         setSelected(null);
-        onMoveApplied(m);
+        onMoveApplied(m, next);
         onShowToast(`Jugada aplicada: ${m.word.toUpperCase()} (+${m.score})`);
     }, [board, onBoardChange, onRackChange, onBlanksChange, onShowToast, onMoveApplied]);
 
@@ -363,6 +368,17 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             {scoreInput('me', 'Tú')}
             <span className="text-brand-subtle/50 text-xs">–</span>
             {scoreInput('rival', 'Rival')}
+            {pendingPlay && (
+                <button
+                    type="button"
+                    onClick={onClaimPlay}
+                    title={`${pendingPlay.word}: +${pendingPlay.score} para el rival. Toca si la jugaste tú.`}
+                    aria-label={`${pendingPlay.word} suma ${pendingPlay.score} al rival. Pasar a tu marcador`}
+                    className="h-6 px-1.5 rounded-full surface-inset text-[10px] font-mono font-bold text-accent-soft whitespace-nowrap"
+                >
+                    +{pendingPlay.score}
+                </button>
+            )}
         </div>
     );
 

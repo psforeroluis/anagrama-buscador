@@ -1,7 +1,7 @@
 // Puntuación de una jugada escrita a mano en el tablero (normalmente, la del
 // rival). Compara el tablero de antes con el de ahora y puntúa las fichas
 // nuevas con las mismas reglas que el worker (scorePlacement).
-import { BINGO_BONUS, BOARD_SIZE, PREMIUM_ROWS, TILE_VALUES } from './boardLayout';
+import { BINGO_BONUS, BOARD_SIZE, PREMIUM_ROWS, TILE_VALUES, countTiles } from './boardLayout';
 import { BoardState } from '../types';
 
 export interface DetectedPlay {
@@ -18,6 +18,18 @@ const letterMult = (r: number, c: number) => {
 const wordMult = (r: number, c: number) => {
     const p = PREMIUM_ROWS[r][c];
     return p === 'D' ? 2 : p === 'T' ? 3 : 1;
+};
+
+/**
+ * ¿El tablero leído de una captura es el de antes más, como mucho, una jugada?
+ * Si no (se partía de vacío, van varias jugadas o es otra partida), no se puede
+ * atribuir lo nuevo a nadie y hay que tomar la captura como nuevo punto de partida.
+ * Los comodines no se comparan: la captura no siempre los distingue.
+ */
+export const continuesFrom = (before: BoardState, after: BoardState): boolean => {
+    const kept = before.letters.every((row, r) => [...row].every((ch, c) => ch === '.' || ch === after.letters[r][c]));
+    if (!kept) return false;
+    return countTiles(before.letters) === countTiles(after.letters) || detectPlay(before, after) !== null;
 };
 
 /**

@@ -8,7 +8,7 @@ import GameSwitcher from './components/GameSwitcher';
 import { FoundWord, SearchMode, BoardSlot, BoardMove, BoardState, StrategyChoice, GameScores } from './types';
 import { pickStrategy, StrategyPick } from './services/autoStrategy';
 import { censusTiles, countTiles, emptyBoard } from './services/boardLayout';
-import { detectPlay } from './services/playScore';
+import { continuesFrom, detectPlay } from './services/playScore';
 import {
     Game, SaveOrigin, createGame, deleteGame, initGames, listDeletedGames, listGames, nextGameName, purgeDeleted, saveGame,
     getActiveId, setActiveId as persistActiveId,
@@ -308,12 +308,48 @@ const App: React.FC = () => {
         const next = turnBase.rival + (pendingPlay?.score ?? 0);
         setScores(prev => (prev.rival === next ? prev : { ...prev, rival: next }));
     }, [turnBase, pendingPlay]);
-    // Vaciar el tablero empieza de cero: lo que escribas después es nuevo.
+    // Borrar a mano todas las fichas empieza de cero: lo que escribas después es nuevo.
     useEffect(() => {
         if (countTiles(board.letters) === 0 && countTiles(turnBase.board.letters) > 0) {
             setTurnBase(prev => ({ board, rival: prev.rival }));
         }
     }, [board, turnBase]);
+
+    // Vaciar es empezar otra partida en el mismo sitio: tablero limpio y 0 a 0.
+    // Se lleva fichas y puntos de un toque, así que se puede deshacer.
+    const gamesRef = useRef(games);
+    gamesRef.current = games;
+    const activeGameIdRef = useRef(activeGameId);
+    activeGameIdRef.current = activeGameId;
+    const handleClearGame = useCallback(() => {
+        const before = { id: activeGameId, board, scores, turnBase };
+        const cleared = emptyBoard();
+        setBoard(cleared);
+        setScores({ me: 0, rival: 0 });
+        setTurnBase({ board: cleared, rival: 0 });
+        showToast('Partida vaciada: marcador a 0', {
+            label: 'Deshacer',
+            icon: 'fa-rotate-left',
+            onClick: () => {
+                closeToast();
+                if (activeGameIdRef.current === before.id) {
+                    setBoard(before.board);
+                    setScores(before.scores);
+                    setTurnBase(before.turnBase);
+                    return;
+                }
+                // Has cambiado de partida entretanto: se recupera sin tocar la que ves.
+                const game = gamesRef.current.find(g => g.id === before.id);
+                if (!game) return;
+                const restored: Game = {
+                    ...game, board: before.board,
+                    myScore: before.scores.me, rivalScore: before.scores.rival, updatedAt: Date.now(),
+                };
+                setGames(prev => prev.map(g => g.id === before.id ? restored : g));
+                void persistGame(restored);
+            },
+        });
+    }, [activeGameId, board, scores, turnBase, showToast, closeToast, persistGame]);
 
     // Al aplicar tu jugada se suma a tu marcador, si lo llevas anotado, y la
     // del rival queda cerrada: empieza su siguiente turno.
@@ -328,10 +364,18 @@ const App: React.FC = () => {
         if (next.rival !== scores.rival) setTurnBase({ board, rival: next.rival });
     }, [board, scores.rival]);
 
-    // La jugada escrita a mano era tuya: sus puntos pasan a tu marcador.
+    // Una captura puede traer la jugada del rival, que se le suma, o una partida
+    // ya empezada: entonces sus fichas no son de nadie y se cuenta desde ahí.
+    const handleImportBoard = useCallback((next: BoardState) => {
+        setBoard(next);
+        if (!continuesFrom(turnBase.board, next)) setTurnBase({ board: next, rival: scores.rival });
+    }, [turnBase, scores.rival]);
+
+    // La jugada escrita a mano era tuya: sus puntos pasan a tu marcador. Si no
+    // lo llevabas anotado, empieza en esos puntos en vez de perderlos.
     const handleClaimPlay = useCallback(() => {
         if (!pendingPlay) return;
-        setScores(prev => ({ me: prev.me === undefined ? prev.me : prev.me + pendingPlay.score, rival: turnBase.rival }));
+        setScores(prev => ({ me: (prev.me ?? 0) + pendingPlay.score, rival: turnBase.rival }));
         setTurnBase(prev => ({ board, rival: prev.rival }));
         showToast(`${pendingPlay.word} (+${pendingPlay.score}) pasa a tu marcador`);
     }, [pendingPlay, turnBase.rival, board, showToast]);
@@ -710,6 +754,8 @@ const App: React.FC = () => {
                                 loadError={loadError}
                                 hasSearched={boardSearched}
                                 onBoardChange={setBoard}
+                                onImportBoard={handleImportBoard}
+                                onClearGame={handleClearGame}
                                 onRackChange={setBoardRack}
                                 onBlanksChange={setBoardBlanks}
                                 onSolve={handleSolveBoard}

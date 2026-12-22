@@ -5,7 +5,7 @@ import Spinner from './Spinner';
 import { BoardMove, BoardState, GameScores, StrategyChoice } from '../types';
 import { StrategyPick } from '../services/autoStrategy';
 import { DetectedPlay } from '../services/playScore';
-import { censusTiles, countTiles, emptyBoard, setCell } from '../services/boardLayout';
+import { censusTiles, countTiles, setCell } from '../services/boardLayout';
 import { exportMaintenance, extractBoardWords } from '../services/wordCandidates';
 
 interface BoardPanelProps {
@@ -19,6 +19,10 @@ interface BoardPanelProps {
     loadError: boolean;
     hasSearched: boolean;
     onBoardChange: (b: BoardState) => void;
+    /** Tablero leído de una captura. */
+    onImportBoard: (b: BoardState) => void;
+    /** Vacía el tablero y pone el marcador a 0. */
+    onClearGame: () => void;
     onRackChange: (v: string) => void;
     onBlanksChange: (n: number) => void;
     onSolve: () => void;
@@ -62,7 +66,7 @@ const DOCK_ESTIMATE = 160;
 
 const BoardPanel: React.FC<BoardPanelProps> = ({
     board, rack, blanks, moves, totalMoves, isLoading, isWorkerReady, loadError,
-    hasSearched, onBoardChange, onRackChange, onBlanksChange, onSolve, onShowToast,
+    hasSearched, onBoardChange, onImportBoard, onClearGame, onRackChange, onBlanksChange, onSolve, onShowToast,
     ranking, onRankingChange, autoPick, scores, onScoresChange, onMoveApplied, pendingPlay, onClaimPlay, blockedWords, onBlockWord, onUnblockWord,
     candidateWords, onCollectBoardWords, onRemoveCandidate, onVerifyMaintenance,
 }) => {
@@ -398,10 +402,10 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
             </button>
             <button
                 type="button"
-                onClick={() => { onBoardChange(emptyBoard()); onShowToast('Tablero vaciado'); }}
+                onClick={onClearGame}
                 className="focus-ring tile rounded-full h-8 px-3 text-xs text-brand-subtle/80 hover:text-red-300 transition-colors whitespace-nowrap"
-                title="Vaciar tablero"
-                aria-label="Vaciar tablero"
+                title="Vaciar partida: tablero limpio y marcador a 0"
+                aria-label="Vaciar partida"
             >
                 <i className="fa-solid fa-trash-can" /><span className="ml-1.5 hidden min-[600px]:inline">Vaciar</span>
             </button>
@@ -709,7 +713,7 @@ const BoardPanel: React.FC<BoardPanelProps> = ({
         <>
         {importing && (
             <ScreenshotImport
-                onApply={onBoardChange}
+                onApply={onImportBoard}
                 onClose={() => setImporting(false)}
                 onShowToast={onShowToast}
             />

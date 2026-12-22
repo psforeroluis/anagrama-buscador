@@ -11,7 +11,7 @@ npm run typecheck # tsc --noEmit (aparte)
 |---|---|
 | `dictionary.mjs` | Carga `public/services/anagramSolver.ts` en `node:vm` y verifica contra `data/dictionary-maintenance-*.json` que las altas existen, las bajas no, y las pendientes siguen sin validar |
 | `regresion.mjs` | Motor de tablero: apertura por el centro, puntuación conocida (ACTRIZ 34), 774 jugadas en el caso de medio juego, bingo con bonus de 35, comodines y vetos. Termina con fallo si alguna comprobación falla |
-| `persistence.mjs` | `gamesStore.ts` y `backup.ts` (transpilados con esbuild): guardado concurrente, validación `isValidGame`, restauración de copias y, el orden por última acción (`sortByRecent`: la más reciente primero aunque otra tenga más uso; abrir una partida la sube) |
+| `persistence.mjs` | `gamesStore.ts`, `backup.ts` y `playScore.ts` (transpilados con esbuild): marcador inicial 0 a 0, qué captura cuenta como jugada del rival, guardado concurrente, validación `isValidGame`, restauración de copias y, el orden por última acción (`sortByRecent`: la más reciente primero aunque otra tenga más uso; abrir una partida la sube) |
 
 ## Notas
 

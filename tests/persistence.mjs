@@ -15,10 +15,23 @@ globalThis.localStorage = {
 };
 try {
     // Un único bundle comparte el estado de persistencia entre copias y partidas.
-    await build({ stdin: { contents: `export * from './services/gamesStore'; export * from './services/backup';`, resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'esm', outfile: join(directory, 'services.mjs') });
+    await build({ stdin: { contents: `export * from './services/gamesStore'; export * from './services/backup'; export * from './services/playScore'; export * from './services/boardLayout';`, resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'esm', outfile: join(directory, 'services.mjs') });
     const api = await import(pathToFileURL(join(directory, 'services.mjs')));
     const first = api.createGame('Primera');
     const second = api.createGame('Segunda');
+    assert.deepEqual([first.myScore, first.rivalScore], [0, 0], 'una partida nueva empieza 0 a 0');
+
+    // Capturas: qué cuenta como jugada del rival y qué como nuevo punto de partida.
+    const put = (b, row, col, word, down = false) => [...word].reduce((acc, ch, i) => ({
+        ...acc, letters: api.setCell(acc.letters, down ? row + i : row, down ? col : col + i, ch),
+    }), b);
+    const started = put(put(api.emptyBoard(), 7, 5, 'casa'), 7, 5, 'cama', true);
+    const withRival = put(started, 7, 9, 's');
+    assert.equal(api.continuesFrom(api.emptyBoard(), started), false, 'una partida empezada no es una jugada');
+    assert.equal(api.continuesFrom(started, started), true, 'la misma captura no cambia nada');
+    assert.equal(api.continuesFrom(started, withRival), true, 'una jugada más es la del rival');
+    assert.equal(api.detectPlay(started, withRival).word, 'CASAS');
+    assert.equal(api.continuesFrom(withRival, started), false, 'si faltan fichas es otro tablero');
     await Promise.all([api.saveGame(first), api.saveGame(second)]);
     assert.equal((await api.listGames()).length, 2, 'las escrituras simultáneas conservan ambas partidas');
     const updated = { ...first, rack: 'casa', blanks: 1 };

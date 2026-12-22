@@ -48,6 +48,8 @@ export const createGame = (name: string): Game => ({
     board: emptyBoard(),
     rack: '',
     blanks: 0,
+    myScore: 0,
+    rivalScore: 0,
     uses: 0,
     rev: 1,
     createdAt: Date.now(),
@@ -328,7 +330,11 @@ const runInit = async (): Promise<Game[]> => {
             const legacy = localStorage.getItem(LEGACY_BOARD_KEY);
             if (legacy) {
                 const parsed = JSON.parse(legacy);
-                const candidate = { ...migrated, board: parsed.board, rack: parsed.rack ?? '', blanks: parsed.blanks ?? 0 };
+                // Un tablero ya empezado del que no se conoce el marcador: queda sin anotar.
+                const candidate: Game = {
+                    ...migrated, board: parsed.board, rack: parsed.rack ?? '', blanks: parsed.blanks ?? 0,
+                    myScore: undefined, rivalScore: undefined,
+                };
                 if (isValidGame(candidate)) {
                     await saveGame(candidate, 'edit');
                     localStorage.removeItem(LEGACY_BOARD_KEY);
